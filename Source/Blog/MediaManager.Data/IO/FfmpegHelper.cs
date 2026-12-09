@@ -572,7 +572,7 @@ public static class FfmpegHelper
         }
 
         IMediaInfo inputMediaInfo = await FFmpeg.GetMediaInfo(inputVideo, cancellationToken);
-        (int Index, int SubtitleIndex, string Title, string File)[] subtitles = inputMediaInfo
+        (int Index, int SubtitleIndex, string Title, string File, string Conversion)[] subtitles = inputMediaInfo
             .SubtitleStreams
             .GroupBy(subtitle => subtitle.Language)
             .Select(subtitleGroup => subtitleGroup.OrderBy(subtitle => subtitle.Index).ToArray())
@@ -587,16 +587,22 @@ public static class FfmpegHelper
             })
             .Concat()
             .ToArray()
-            .Select((subtitle, index) => (
-                subtitle.Index,
-                SubtitleIndex: index,
-                Title: GetSubtitleTitle(subtitle.Title),
-                File: PathHelper.ReplaceExtension(PathHelper.AddFilePostfix(outputVideo, $".{subtitle.Language}{GetSubtitleTitle(subtitle.Title)}"), GetSubtitleExtension(subtitle.Codec))))
+            .Select((subtitle, index) =>
+            {
+                (string extension, string conversion) = GetSubtitleExtension(subtitle.Codec);
+                return (
+                    subtitle.Index,
+                    SubtitleIndex: index,
+                    Title: GetSubtitleTitle(subtitle.Title),
+                    File: PathHelper.ReplaceExtension(PathHelper.AddFilePostfix(outputVideo, $".{subtitle.Language}{GetSubtitleTitle(subtitle.Title)}"), extension),
+                    Conversion: conversion
+                );
+            })
             .OrderBy(subtitle => subtitle.Index)
             .Do(subtitle => log(subtitle.File.EscapeMarkup()))
             .ToArray();
 
-        IGrouping<string, (int Index, int SubtitleIndex, string Title, string File)>[] duplicateSubtitles = subtitles
+        IGrouping<string, (int Index, int SubtitleIndex, string Title, string File, string Conversion)>[] duplicateSubtitles = subtitles
             .GroupBy(subtitle => subtitle.File, StringComparer.OrdinalIgnoreCase)
             .Where(group => group.Count() > 1)
             .ToArray();
@@ -638,7 +644,7 @@ public static class FfmpegHelper
         string subtitleArguments = string.Join(
             " ",
             subtitles.Where(subtitle => !subtitle.File.HasExtension(".idx")).Select(subtitle => $"""
-                -c copy -map 0:{subtitle.Index} "{subtitle.File}"
+                -c:s {subtitle.Conversion} -map 0:{subtitle.Index} "{subtitle.File}"
                 """));
         string arguments = isSubtitleOnly
             ? $"""
@@ -646,10 +652,10 @@ public static class FfmpegHelper
             """
             : mergeAudio.IsNullOrWhiteSpace()
                 ? $"""
-                -i "{inputVideo}" -c copy -map_metadata 0 -map 0:v -map 0:a {strict} "{outputVideo}" {subtitleArguments} -n
+                -i "{inputVideo}" -c:v copy -c:a copy -map_metadata 0 -map 0:v -map 0:a {strict} "{outputVideo}" {subtitleArguments} -n
                 """
                 : $"""
-                -i "{inputVideo}" -i "{mergeAudio}" -c copy -map_metadata 0 -map 0:v -map 0:a -map 1:a {strict} "{outputVideo}" {subtitleArguments} -n
+                -i "{inputVideo}" -i "{mergeAudio}" -c:v copy -c:a copy -map_metadata 0 -map 0:v -map 0:a -map 1:a {strict} "{outputVideo}" {subtitleArguments} -n
                 """;
         log(arguments.EscapeMarkup());
         log(string.Empty);
@@ -697,7 +703,7 @@ public static class FfmpegHelper
             }
         }
 
-        (int Index, int SubtitleIndex, string Title, string File)[] dvdSubtitles = subtitles.Where(subtitle => subtitle.File.HasExtension(".idx")).ToArray();
+        (int Index, int SubtitleIndex, string Title, string File, string Conversion)[] dvdSubtitles = subtitles.Where(subtitle => subtitle.File.HasExtension(".idx")).ToArray();
         if (dvdSubtitles.Any())
         {
             subtitleArguments = string.Join(" ",
@@ -725,14 +731,15 @@ public static class FfmpegHelper
 
         return compare;
 
-        static string GetSubtitleExtension(string codec) => codec.ToUpperInvariant() switch
+        static (string extension, string conversion) GetSubtitleExtension(string codec) => codec.ToUpperInvariant() switch
         {
-            "SUBRIP" => ".srt",
-            "HDMV_PGS_SUBTITLE" => ".sup",
-            "ASS" => ".ass",
-            "DVD_SUBTITLE" => ".idx",
-            "WEBVTT" => ".vtt",
-            _ => throw new InvalidOperationException(codec)
+            "SUBRIP" => (".srt", "copy"),
+            "HDMV_PGS_SUBTITLE" => (".sup", "copy"),
+            "ASS" => (".ass", "copy"),
+            "DVD_SUBTITLE" => (".idx", "copy"),
+            "WEBVTT" => (".vtt", "copy"),
+            "MOV_TEXT" => (".srt", "srt"),
+            _ => throw new NotSupportedException(codec)
         };
 
         static string GetSubtitleTitle(string? title)
@@ -747,7 +754,7 @@ public static class FfmpegHelper
                 ? "-forced"
                 : words.ContainsIgnoreCase("SDH")
                     ? "-sdh"
-                    : $"-{title.Replace(" ", "_").Replace(@"\", "_").Replace("/", "_").Replace("-", "_").Replace(".", "_")}";
+                    : $"-{title.Replace(" ", "_").Replace(@"\", "_").Replace("/", "_").Replace("-", "_").Replace(".", "_").Replace("|", "_")}";
         }
     }
 
