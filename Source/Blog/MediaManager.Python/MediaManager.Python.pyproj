@@ -4,14 +4,14 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>de30a5c5-3652-404f-817a-97bb4385f77f</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>Preferred.Parallel.py</StartupFile>
+    <StartupFile>Preferred.py</StartupFile>
     <SearchPath>
     </SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
     <Name>MediaManager.Python</Name>
     <RootNamespace>MediaManager.Python</RootNamespace>
-    <InterpreterId>CondaEnv|CondaEnv|MediaManager.Python</InterpreterId>
+    <InterpreterId>Global|VisualStudio|MediaManager.Python</InterpreterId>
     <IsWindowsApplication>False</IsWindowsApplication>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
@@ -27,7 +27,7 @@
     <Compile Include="Preferred.Parallel.py" />
   </ItemGroup>
   <ItemGroup>
-    <InterpreterReference Include="CondaEnv|CondaEnv|MediaManager.Python" />
+    <InterpreterReference Include="Global|VisualStudio|MediaManager.Python" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in
