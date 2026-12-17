@@ -128,7 +128,7 @@ internal static partial class Video
                 }
                 catch (Exception exception)
                 {
-                    log($"{result.File} {exception}");
+                    log($"{result.File.EscapeMarkup()} {exception.ToString().EscapeMarkup()}");
                 }
             }, cancellationToken);
     }

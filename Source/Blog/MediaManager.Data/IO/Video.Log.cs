@@ -802,7 +802,7 @@ internal static partial class Video
                             {
                                 return;
                             }
-                            log(movie);
+                            log(movie.EscapeMarkup());
                             log(preferredMetadata.Version.Key);
                             log($"magnet:?xt=urn:btih:{exactTopic}");
                         });

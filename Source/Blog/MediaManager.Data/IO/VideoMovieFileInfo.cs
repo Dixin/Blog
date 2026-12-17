@@ -87,7 +87,7 @@ internal record VideoMovieFileInfo(
     }
 
     public static VideoMovieFileInfo Parse(string value) =>
-        TryParse(value, out VideoMovieFileInfo? result) ? result : throw new ArgumentOutOfRangeException(nameof(value), value, "Input is invalid.");
+        TryParse(value, out VideoMovieFileInfo? result) ? result : throw new ArgumentOutOfRangeException(nameof(value), value);
 
     public static ISettings Settings
     {

@@ -123,21 +123,21 @@ internal static class JsonHelper
 
     public static async Task SerializeToFileAsync<TValue>(TValue value, string file, bool @finally = false, CancellationToken cancellationToken = default)
     {
-        await using FileStream fileStream = new(file, FileMode.OpenOrCreate, FileAccess.Write);
-        //string json = JsonSerializer.Serialize(value, SerializerOptions);
+        //await using FileStream fileStream = new(file, FileMode.OpenOrCreate, FileAccess.Write);
+        string json = JsonSerializer.Serialize(value, SerializerOptions);
         if (@finally)
         {
             try { }
             finally
             {
-                await JsonSerializer.SerializeAsync(fileStream, value, SerializerOptions, cancellationToken);
-                //await File.WriteAllTextAsync(file, json, cancellationToken);
+                //await JsonSerializer.SerializeAsync(fileStream, value, SerializerOptions, cancellationToken);
+                await File.WriteAllTextAsync(file, json, cancellationToken);
             }
         }
         else
         {
-            await JsonSerializer.SerializeAsync(fileStream, value, SerializerOptions, cancellationToken);
-            //await File.WriteAllTextAsync(file, json, cancellationToken);
+            //await JsonSerializer.SerializeAsync(fileStream, value, SerializerOptions, cancellationToken);
+            await File.WriteAllTextAsync(file, json, cancellationToken);
         }
     }
 }

@@ -150,7 +150,7 @@ internal static class Preferred
                             else
                             {
                                 string file = Path.Combine(cacheDirectory, $"Preferred{Video.Delimiter}Movie{Video.Delimiter}{summary.Link.Split("/", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Last()}{Video.ImdbCacheExtension}");
-                                if(File.Exists(file))
+                                if (File.Exists(file))
                                 {
                                     cq = CQ.CreateDocumentFromFile(file);
                                 }
@@ -609,7 +609,7 @@ internal static class Preferred
                 metadataNotFound.ForEach(metadata =>
                 {
                     details[metadata.ImdbId].RemoveAll(item => item.Link.GetUrlPath().EqualsIgnoreCase(metadata.Link.GetUrlPath()));
-                    Logger.WriteLine($"Remove not found: {metadata.Link}");
+                    log($"Remove not found: {metadata.Link}");
                     Debug.Assert(details[metadata.ImdbId].Any());
                     // if (details[metadata.ImdbId].IsEmpty())
                     // {
@@ -646,7 +646,7 @@ internal static class Preferred
                 metadataNotFound.ForEach(metadata =>
                 {
                     details[metadata.ImdbId].RemoveAll(item => item.Link.GetUrlPath().EqualsIgnoreCase(metadata.Link.GetUrlPath()));
-                    Logger.WriteLine($"Remove not found: {metadata.Link}");
+                    log($"Remove not found: {metadata.Link}");
                     Debug.Assert(details[metadata.ImdbId].Any());
                 });
             });
@@ -670,7 +670,8 @@ internal static class Preferred
 
     private static HttpStatusCode ReadStatus(string url, HttpClient httpClient)
     {
-        return Retry.FixedInterval(() => httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).Result.StatusCode);
+        using HttpRequestMessage request = new(HttpMethod.Head, url);
+        return Retry.FixedInterval(() => httpClient.Send(request).StatusCode);
     }
 
     internal static async Task CleanUpFiles(ISettings settings, bool isDryRun = false, Action<string>? log = null, CancellationToken cancellationToken = default)
