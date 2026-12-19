@@ -1,5 +1,7 @@
 ﻿namespace MediaManager.Net;
 
+using CloakBrowser;
+using CloakBrowser.Human;
 using CsQuery;
 using Examples.Common;
 using Examples.IO;
@@ -9,6 +11,7 @@ using MediaManager.IO;
 using Microsoft.Playwright;
 using Microsoft.Practices.EnterpriseLibrary.TransientFaultHandling;
 using Spectre.Console;
+using Range = System.Range;
 
 internal static partial class Imdb
 {
@@ -16,7 +19,96 @@ internal static partial class Imdb
 
     private const string PageSelector = "main .ipc-page-grid__item";
 
-    private static async Task<(bool IsUpdated, string Html, CQ TrimmedCQ)> TryUpdateAsync(this PlayWrightWrapper playWrightWrapper, Action<string>? log = null, CancellationToken cancellationToken = default)
+    private static async Task<(bool IsUpdated, string Html, CQ TrimmedCQ)> TryUpdateAdvisoriesAsync<TPlayWrightWrapper>(this TPlayWrightWrapper playWrightWrapper, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
+    {
+        log ??= Logger.WriteLine;
+
+        IPage page = await playWrightWrapper.PageAsync();
+        string url = page.Url;
+        bool isUpdated = false;
+        string html = await page.ContentAsync();
+        CQ trimmedCQ = TrimPage(html);
+        int spoilersButtonsCount = trimmedCQ.Find("button:contains('Spoilers')").Length;
+
+        await Retry.FixedIntervalAsync(
+            func: async () =>
+            {
+                await page.ClickOrPressAsync("button", new PageLocatorOptions() { HasText = "Don't prompt me" }, HasAjaxError, cancellationToken: cancellationToken);
+
+                int seeMoreButtonCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { Name = "See more" }, HasAjaxError, cancellationToken: cancellationToken);
+                log($"{seeMoreButtonCount} See more buttons are found.");
+                if (seeMoreButtonCount > 0)
+                {
+                    isUpdated = true;
+                    await page.WaitForNoneAsync(AriaRole.Button, new PageGetByRoleOptions() { Name = "See more" }, HasAjaxError, cancellationToken);
+                }
+
+                int seeAllButtonCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeAllRegex(), Exact = true }, HasAjaxError, cancellationToken: cancellationToken);
+                log($"{seeAllButtonCount} See all buttons are found.");
+                if (seeAllButtonCount > 0)
+                {
+                    isUpdated = true;
+                    await page.WaitForNoneAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeAllRegex(), Exact = true }, HasAjaxError, cancellationToken);
+                }
+
+                int spoilerButtonCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SpoilersRegex(), Exact = true }, HasAjaxError, cancellationToken: cancellationToken);
+                log($"{spoilerButtonCount} Spoiler buttons are found.");
+                if (spoilerButtonCount > 0)
+                {
+                    isUpdated = true;
+
+                    await page.WaitForNoneAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SpoilersRegex(), Exact = true }, HasAjaxError, cancellationToken);
+                }
+
+                if (isUpdated)
+                {
+                    await Task.Delay(PageHelper.DefaultNetworkWait, cancellationToken);
+                    html = await page.ContentAsync();
+                    trimmedCQ = TrimPage(html);
+                }
+
+                if (trimmedCQ.Find("section span.ipc-see-more button:contains('Spoilers')").Any()
+                    || trimmedCQ.Find("section div.ipc-signpost > div.ipc-signpost__text").Count(spoilerDom => SpoilersRegex().IsMatch(spoilerDom.TextTrimDecode())) != spoilersButtonsCount
+                    || trimmedCQ.Find("button.ipc-see-more__button:contains('all') span.ipc-btn__text:visible").Any()
+                    || trimmedCQ.Find("button.ipc-see-more__button:contains('more') span.ipc-btn__text:visible").Any()
+                    || trimmedCQ.Find(":contains('error fetching more data')").Any())
+                {
+                    throw AjaxError();
+                }
+            },
+            retryingHandler: void (sender, arg) =>
+            {
+                log($"Update retry count {arg.CurrentRetryCount}.");
+                log(arg.LastException.ToString().EscapeMarkup());
+                if (arg.LastException is HttpRequestException { StatusCode: HttpStatusCode.InternalServerError })
+                {
+                    page = playWrightWrapper.RestartAsync(cancellationToken: cancellationToken).Result;
+                    html = page.GetStringAsync(url, PageSelector, cancellationToken: cancellationToken).Result;
+                }
+                else
+                {
+                    html = page.RefreshAsync(PageSelector, cancellationToken: cancellationToken).Result;
+                }
+
+                isUpdated = false;
+                trimmedCQ = TrimPage(html);
+                spoilersButtonsCount = trimmedCQ.Find("button:contains('Spoilers')").Length;
+            },
+            cancellationToken: cancellationToken);
+
+        return (isUpdated, html, trimmedCQ);
+
+        async ValueTask<Exception?> HasAjaxError() =>
+            await page.GetByText("error fetching more data").CountAsync() > 0
+                ? AjaxError()
+                : null;
+
+        HttpRequestException AjaxError() => new(HttpRequestError.InvalidResponse, $"Ajax error {url}", null, HttpStatusCode.InternalServerError);
+    }
+
+    private static async Task<(bool IsUpdated, string Html, CQ TrimmedCQ)> TryUpdateAsync<TPlayWrightWrapper>(this TPlayWrightWrapper playWrightWrapper, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -48,7 +140,7 @@ internal static partial class Imdb
                     log($"{spoilerButtonCount} Spoilers are loaded.");
                 }
 
-                ILocator seeMoreButtons = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreRegex(), Exact = true });
+                ILocator seeMoreButtons = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreNumberRegex(), Exact = true });
                 int targetSeeMoreButtonsCount = await seeMoreButtons.CountAsync();
                 int seeAllButtonsCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeAllRegex(), Exact = true }, HasAjaxError, cancellationToken: cancellationToken);
                 log($"{seeAllButtonsCount} See all buttons are found.");
@@ -71,20 +163,20 @@ internal static partial class Imdb
                 log($"{targetSeeMoreButtonsCount} See more buttons are found.");
                 if (targetSeeMoreButtonsCount > 0)
                 {
-                    await page.WaitForCountAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreRegex() }, targetSeeMoreButtonsCount, cancellationToken);
-                    int actualSeeMoreButtonCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreRegex() }, HasAjaxError, cancellationToken: cancellationToken);
+                    await page.WaitForCountAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreNumberRegex() }, targetSeeMoreButtonsCount, cancellationToken);
+                    int actualSeeMoreButtonCount = await page.ClickOrPressAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreNumberRegex() }, HasAjaxError, cancellationToken: cancellationToken);
                     Debug.Assert(targetSeeMoreButtonsCount == actualSeeMoreButtonCount);
 
                     isUpdated = true;
                     await Task.Delay(PageHelper.DefaultNetworkWait, cancellationToken);
-                    if (await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreRegex() }).CountAsync() > 0)
+                    if (await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreNumberRegex() }).CountAsync() > 0)
                     {
                         throw AjaxError();
                     }
                 }
                 else
                 {
-                    await page.WaitForNoneAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreRegex() }, HasAjaxError, cancellationToken);
+                    await page.WaitForNoneAsync(AriaRole.Button, new PageGetByRoleOptions() { NameRegex = SeeMoreNumberRegex() }, HasAjaxError, cancellationToken);
                 }
 
                 if (isUpdated)
@@ -133,7 +225,55 @@ internal static partial class Imdb
         HttpRequestException AjaxError() => new(HttpRequestError.InvalidResponse, $"Ajax error {url}", null, HttpStatusCode.InternalServerError);
     }
 
-    private static async Task<(string Html, CQ CQ)> GetHtmlAsync(bool skip, string file, string url, PlayWrightWrapper? playWrightWrapper, HttpClient? httpClient, HashSet<string> cacheFiles, Lock? @lock = null, Action<string>? log = null, CancellationToken cancellationToken = default)
+    private static async Task<(string Html, CQ CQ)> GetAdvisoriesHtmlAsync<TPlayWrightWrapper>(bool skip, string file, string url, TPlayWrightWrapper? playWrightWrapper, HttpClient? httpClient, HashSet<string> cacheFiles, Lock? @lock = null, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
+    {
+        log ??= Logger.WriteLine;
+
+        if (skip)
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        if (cacheFiles.Contains(file))
+        {
+            string cachedHtml = await File.ReadAllTextAsync(file, cancellationToken);
+            if (!cachedHtml.EndsWithIgnoreCase("</html>"))
+            {
+                FileHelper.Recycle(file);
+                cacheFiles.Remove(file);
+                throw new InvalidDataException($"Invalid cached HTML: {file}.");
+            }
+
+            return (cachedHtml.ThrowIfNullOrWhiteSpace(), TrimPage(cachedHtml));
+        }
+
+        if (playWrightWrapper is null)
+        {
+            Debug.Assert(httpClient is not null);
+            string downloadedHtml = await Retry.FixedIntervalAsync(async () => await httpClient.GetStringAsync(url, cancellationToken), cancellationToken: cancellationToken);
+            return (downloadedHtml, TrimPage(downloadedHtml));
+        }
+
+        IPage page = await playWrightWrapper.PageAsync();
+        await page.GetStringAsync(url, PageSelector, cancellationToken: cancellationToken);
+        (bool isUpdated, string html, CQ trimmedCQ) = await playWrightWrapper.TryUpdateAdvisoriesAsync(log, cancellationToken);
+        log(isUpdated ? $"{url} is updated." : $"{url} is not updated.");
+
+        if (@lock is not null)
+        {
+            FileHelper.WriteText(file, html, ref @lock, true);
+        }
+        else
+        {
+            await FileHelper.WriteTextAsync(file, html, true, cancellationToken: cancellationToken);
+        }
+
+        return (html, trimmedCQ);
+    }
+
+    private static async Task<(string Html, CQ CQ)> GetHtmlAsync<TPlayWrightWrapper>(bool skip, string file, string url, TPlayWrightWrapper? playWrightWrapper, HttpClient? httpClient, HashSet<string> cacheFiles, Lock? @lock = null, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -223,11 +363,12 @@ internal static partial class Imdb
         string ParentTaglinesUrl, string ParentTaglinesHtml,
         string ParentTriviaUrl, string ParentTriviaHtml,
         string ParentVersionsUrl, string ParentVersionsHtml
-        )> DownloadAsync(
+        )> DownloadAsync<TPlayWrightWrapper>(
         string imdbId,
         string imdbFile, string advisoriesFile, string awardsFile, string companiesFile, string connectionsFile, string crazyCreditsFile, string creditsFile, string faqsFile, string goofsFile, string keywordsFile, string locationsFile, string quotesFile, string releasesFile, string sitesFile, string soundtracksFile, string taglinesFile, string triviaFile, string versionsFile,
         string parentImdbFile, string parentAdvisoriesFile, string parentAwardsFile, string parentCompaniesFile, string parentConnectionsFile, string parentCrazyCreditsFile, string parentCreditsFile, string parentFaqsFile, string parentGoofsFile, string parentKeywordsFile, string parentLocationsFile, string parentQuotesFile, string parentReleasesFile, string parentSitesFile, string parentSoundtracksFile, string parentTaglinesFile, string parentTriviaFile, string parentVersionsFile,
-        PlayWrightWrapper? playWrightWrapper, HashSet<string> cacheFiles, Lock? @lock = null, Action<string>? log = null, CancellationToken cancellationToken = default)
+        TPlayWrightWrapper? playWrightWrapper, HashSet<string> cacheFiles, Lock? @lock = null, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -318,7 +459,7 @@ internal static partial class Imdb
                             }
 
                             await page.Keyboard.PressAsync("PageUp");
-                            await page.WaitForSelectorAsync("[data-testid='storyline-parents-guide']");
+                            await page.WaitForSelectorAsync("[data-testid='Storyline']");
                             imdbHtml = await page.ContentAsync();
                             imdbCQ = imdbHtml;
                         },
@@ -566,8 +707,7 @@ internal static partial class Imdb
         Debug.Assert(taglineCQ.Length <= 1);
         string tagline = taglineCQ.TextTrimDecode();
         bool skipTaglines = storylineSectionCQ.Find($"a[href*='/title/{imdbId}/taglines/']").IsEmpty();
-        bool skipAdvisories = storylineSectionCQ.Find("[data-testid='storyline-parents-guide'] a:contains('Add content advisory')").Any()
-            && storylineSectionCQ.Find("[data-testid='storyline-certificate']").IsEmpty();
+        bool skipAdvisories = storylineSectionCQ.Find("[data-testid='content-rating-empty-state']").Any();
 
         bool skipTrivia = true;
         bool skipGoofs = true;
@@ -579,11 +719,11 @@ internal static partial class Imdb
         CQ knowSectionCQ = imdbCQ.Find("[data-testid='DidYouKnow']");
         if (knowSectionCQ.Any())
         {
-            skipTrivia = knowSectionCQ.Find("a:contains('Trivia')").IsEmpty();
-            skipGoofs = knowSectionCQ.Find("a:contains('Goofs')").IsEmpty();
-            skipQuotes = knowSectionCQ.Find("a:contains('Quotes')").IsEmpty();
-            skipCrazyCredits = knowSectionCQ.Find("a:contains('Crazy credits')").IsEmpty();
-            skipVersions = knowSectionCQ.Find("a:contains('Alternate versions')").IsEmpty();
+            skipTrivia = knowSectionCQ.Find("[data-testid='didyouknow-trivia']").IsEmpty();
+            skipGoofs = knowSectionCQ.Find("[data-testid='didyouknow-goofs']").IsEmpty();
+            skipQuotes = knowSectionCQ.Find("[data-testid='didyouknow-quote']").IsEmpty();
+            skipCrazyCredits = knowSectionCQ.Find("[data-testid='didyouknow-crazycredits']").IsEmpty();
+            skipVersions = knowSectionCQ.Find("[data-testid='didyouknow-alternateversions']").IsEmpty();
             skipConnections = knowSectionCQ.Find("a:contains('Connections')").IsEmpty();
             skipSoundtracks = knowSectionCQ.Find("a:contains('Soundtracks')").IsEmpty();
         }
@@ -909,20 +1049,20 @@ internal static partial class Imdb
         Debug.Assert(title.IsNotNullOrWhiteSpace());
 
         string advisoriesUrl = $"{imdbUrl}parentalguide/";
-        (string advisoriesHtml, CQ advisoriesCQ) = await GetHtmlAsync(skipAdvisories, advisoriesFile, advisoriesUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
+        (string advisoriesHtml, CQ advisoriesCQ) = await GetAdvisoriesHtmlAsync(skipAdvisories, advisoriesFile, advisoriesUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         string mpaaRating = advisoriesCQ.Find("[data-testid='content-rating'] ul li div.ipc-metadata-list-item__content-container").First().TextTrimDecode();
 
         Dictionary<string, Dictionary<string, string[]>> advisories = advisoriesCQ
-            .Find("[data-testid='content-rating']")
+            .Find("[data-testid='summary-section']")
             .Siblings()
             .TakeWhile(sectionDom => sectionDom.GetAttribute("data-testid").IsNullOrEmpty())
             .Select(sectionDom => sectionDom.Cq())
             .Select(sectionCQ => (
-                Category: sectionCQ.Find("h3").TextTrimDecode(),
-                Severity: sectionCQ.Find("[data-testid='severity_component']").Children().First().TextTrimDecode(),
+                Category: sectionCQ.Find("h2").TextTrimDecode(),
+                Severity: sectionCQ.Find("[data-testid='severity_component'] .ipc-signpost").TextTrimDecode(),
                 Descriptions: sectionCQ
-                    .Find("[data-testid^='sub-section-'] [data-testid='item-html']")
+                    .Find("[data-testid^='category-submissions'] [data-testid='item-id']")
                     .Select(item => item.TextTrimDecode())
                     .ToArray()
             ))
@@ -964,7 +1104,7 @@ internal static partial class Imdb
             .Select(sectionDom =>
             {
                 CQ sectionCQ = sectionDom.Cq();
-                CQ eventCQ = sectionCQ.Find("h3");
+                CQ eventCQ = sectionCQ.Find("h2");
                 return new ImdbAwards(
                     eventCQ.TextTrimDecode(),
                     eventCQ.Parent().Attr("href"),
@@ -1007,7 +1147,7 @@ internal static partial class Imdb
             .Find("section.ipc-page-section")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
                     .Find("[data-testid='list-item']")
                     .Select(listItemDom =>
@@ -1033,7 +1173,7 @@ internal static partial class Imdb
             .Find("section.ipc-page-section")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
                     .Find("[data-testid='list-item']")
                     .Select(listItemDom =>
@@ -1052,7 +1192,7 @@ internal static partial class Imdb
         (string crazyCreditsHtml, CQ crazyCreditsCQ) = await GetHtmlAsync(skipCrazyCredits, crazyCreditsFile, crazyCreditsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         string[] crazyCredits = crazyCreditsCQ
-            .Find("[data-testid='item-html'] .crazy-credit-text")
+            .Find("[data-testid='item-id'] .ipc-html-content-inner-div")
             .Find("*")
             .Each(linkDom => linkDom.RemoveAttribute("class"))
             .End()
@@ -1062,7 +1202,7 @@ internal static partial class Imdb
         (string creditsHtml, CQ creditsCQ) = await GetHtmlAsync(false, creditsFile, creditsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         Dictionary<string, string[][]> credits = creditsCQ
-            .Find("section.ipc-page-section")
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
                 sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
@@ -1089,10 +1229,10 @@ internal static partial class Imdb
         string faqsUrl = $"{imdbUrl}faq/";
         (string faqsHtml, CQ faqsCQ) = await GetHtmlAsync(skipFaqs, faqsFile, faqsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
         Dictionary<string, string[][]> faqs = faqsCQ
-            .Find("section.ipc-page-section")
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .Select(sectionCQ => (
-                Title: sectionCQ.Find("h3").TextTrimDecode(),
+                Title: sectionCQ.Find("h2, h3").TextTrimDecode().IfNullOrWhiteSpace("FAQ"),
                 Faqs: sectionCQ.Find("[data-testid='accordion-item']"),
                 TopQuestions: sectionCQ.Find("[data-testid='list-item']")))
             .Where(section => section.Title.IsNotNullOrWhiteSpace() && (section.Faqs.Any() || section.TopQuestions.Any()))
@@ -1106,7 +1246,7 @@ internal static partial class Imdb
                             .Select(itemDom => itemDom.Cq())
                             .Select(itemCQ => new string[]
                             {
-                                itemCQ.Find(".ipc-accordion__item__title").TextTrimDecode(),
+                                itemCQ.Find("[data-testid*='accordion-item-fq']").TextTrimDecode(),
                                 itemCQ
                                     .Find("[data-testid='accordion-item-content-container'] .ipc-html-content-inner-div")
                                     .Find("*")
@@ -1141,12 +1281,12 @@ internal static partial class Imdb
         (string goofsHtml, CQ goofsCQ) = await GetHtmlAsync(skipGoofs, goofsFile, goofsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         Dictionary<string, string[]> goofs = goofsCQ
-            .Find("section.ipc-page-section")
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
-                    .Find("[data-testid='item-html'] .ipc-html-content-inner-div")
+                    .Find("[data-testid='item-id'] .ipc-html-content-inner-div")
                     .Find("*")
                     .Each(linkDom => linkDom.RemoveAttribute("class"))
                     .End()
@@ -1163,19 +1303,18 @@ internal static partial class Imdb
         {
             keywordsCQ = keywordsHtml;
             allKeywords = keywordsCQ
-                .Find("[data-testid='sub-section'] [data-testid='list-summary-item']")
-                .Select(rowDom => rowDom.Cq().Find("a[href*='/search/title/?keywords=']"))
-                .ToLookup(linkCQ => linkCQ.TextTrimDecode(), linkCQ => linkCQ.Attr("href"))
+                .Find("section:not([data-testid]) [data-testid='list-summary-item'] a[href*='/search/title/?keywords=']")
+                .ToLookup(linkDom => linkDom.TextTrimDecode(), linkDom => linkDom.Cq().Attr("href"))
                 .ToDictionary(group => group.Key, group => group.First());
         }
 
         string locationsUrl = $"{imdbUrl}locations/";
         (string locationsHtml, CQ locationsCQ) = await GetHtmlAsync(skipLocations, locationsFile, locationsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
         Dictionary<string, string[][]> locations = locationsCQ
-            .Find("section.ipc-page-section")
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
                     .Find("[data-testid='item-id']")
                     .Select(itemDom =>
@@ -1207,7 +1346,7 @@ internal static partial class Imdb
         (string quotesHtml, CQ quotesCQ) = await GetHtmlAsync(skipQuotes, quotesFile, quotesUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         string[][] quotes = quotesCQ
-            .Find("[data-testid='item-html']")
+            .Find("[data-testid='item-id']")
             .Select(quoteDom => quoteDom
                 .Cq().Find("ul li")
                 .Find("*")
@@ -1219,10 +1358,11 @@ internal static partial class Imdb
 
         string sitesUrl = $"{imdbUrl}externalsites/";
         (string sitesHtml, CQ sitesCQ) = await GetHtmlAsync(skipSites, sitesFile, sitesUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
-        Dictionary<string, string[][]> sites = sitesCQ.Find("section.ipc-page-section")
+        Dictionary<string, string[][]> sites = sitesCQ
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
                     .Find("[data-testid='list-item']")
                     .Select(itemDom =>
@@ -1242,7 +1382,7 @@ internal static partial class Imdb
         (string soundtracksHtml, CQ soundtracksCQ) = await GetHtmlAsync(skipSoundtracks, soundtracksFile, soundtracksUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         string[][] soundtracks = soundtracksCQ
-            .Find("[data-testid='list-item']")
+            .Find("section:not([data-testid]) [data-testid='list-item']")
             .Select(itemDom => itemDom.Cq())
             .Select(itemCQ => itemCQ
                 .Find(".ipc-html-content-inner-div")
@@ -1257,7 +1397,7 @@ internal static partial class Imdb
         string taglinesUrl = $"{imdbUrl}taglines/";
         (string taglinesHtml, CQ taglinesCQ) = await GetHtmlAsync(skipTaglines, taglinesFile, taglinesUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
         string[] taglines = taglinesCQ
-            .Find("section.ipc-page-section [data-testid='list-item'] .ipc-html-content-inner-div")
+            .Find("section:not([data-testid]) [data-testid='list-item'] .ipc-html-content-inner-div")
             .Select(itemDom => itemDom
                 .Cq()
                 .Find("*")
@@ -1270,12 +1410,12 @@ internal static partial class Imdb
         (string triviaHtml, CQ triviaCQ) = await GetHtmlAsync(skipTrivia, triviaFile, triviaUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         Dictionary<string, string[]> trivia = triviaCQ
-            .Find("section.ipc-page-section")
+            .Find("section:not([data-testid])")
             .Select(sectionDom => sectionDom.Cq())
             .ToDictionary(
-                sectionCQ => sectionCQ.Find("h3").TextTrimDecode(),
+                sectionCQ => sectionCQ.Find("h2").TextTrimDecode(),
                 sectionCQ => sectionCQ
-                    .Find("[data-testid='item-html'] .ipc-html-content-inner-div")
+                    .Find("[data-testid='item-id'] .ipc-html-content-inner-div")
                     .Find("*")
                     .Each(linkDom => linkDom.RemoveAttribute("class"))
                     .End()
@@ -1286,7 +1426,7 @@ internal static partial class Imdb
         (string versionsHtml, CQ versionsCQ) = await GetHtmlAsync(skipVersions, versionsFile, versionsUrl, playWrightWrapper, httpClient, cacheFiles, @lock, log, cancellationToken);
 
         string[] versions = versionsCQ
-            .Find("[data-testid='list-item'] .ipc-html-content-inner-div")
+            .Find("section:not([data-testid]) [data-testid='list-item'] .ipc-html-content-inner-div")
             .Find("*")
             .Each(linkDom => linkDom.RemoveAttribute("class"))
             .End()
@@ -1428,7 +1568,7 @@ internal static partial class Imdb
             .ParallelForEachAsync(
                 async (webDriverIndex, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new();
+                    await using CloakWrapper playWrightWrapper = CloakWrapper.Create();
                     while (imdbIdQueue.TryDequeue(out string? imdbId))
                     {
                         int index = trimmedLength - imdbIdQueue.Count;
@@ -1461,7 +1601,7 @@ internal static partial class Imdb
 
         ConcurrentDictionary<string, ConcurrentDictionary<string, VideoMetadata>> libraryMetadata = await settings.LoadMetadataLibraryMoviesAsync(cancellationToken);
 
-        await using PlayWrightWrapper playWrightWrapper = new("https://www.imdb.com/");
+        await using CloakWrapper playWrightWrapper = CloakWrapper.Create("https://www.imdb.com/");
 
         HashSet<string> cacheFiles = DirectoryHelper.GetFilesOrdinalIgnoreCase(cacheDirectory);
         string[] metadataFiles = Directory.GetFiles(metadataDirectory);
@@ -1538,7 +1678,7 @@ internal static partial class Imdb
             .ParallelForEachAsync(
                 async (webDriverIndex, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new();
+                    await using CloakWrapper playWrightWrapper = CloakWrapper.Create();
                     while (imdbIdQueue.TryDequeue(out string? imdbId))
                     {
                         int index = trimmedLength - imdbIdQueue.Count;
@@ -1565,8 +1705,11 @@ internal static partial class Imdb
     [GeneratedRegex("[0-9]{4}")]
     private static partial Regex YearRegex();
 
-    [GeneratedRegex(@"^\s*[0-9]+ more\s*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*See more\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex SeeMoreRegex();
+
+    [GeneratedRegex(@"^\s*[0-9]+ more\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex SeeMoreNumberRegex();
 
     [GeneratedRegex(@"^\s*Spoilers\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex SpoilersRegex();

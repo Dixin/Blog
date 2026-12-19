@@ -183,9 +183,9 @@ internal static partial class Video
     }
 
     internal static async Task DownloadImdbMetadataAsync(
-        string directory, int level = DefaultDirectoryLevel, 
-        bool overwrite = false, bool useCache = false, bool useBrowser = false, 
-        int? degreeOfParallelism = null, Func<int, Range>? getRange = null, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null, 
+        string directory, int level = DefaultDirectoryLevel,
+        bool overwrite = false, bool useCache = false, bool useBrowser = false,
+        int? degreeOfParallelism = null, Func<int, Range>? getRange = null, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null,
         Action<string>? log = null, CancellationToken cancellationToken = default)
     {
         degreeOfParallelism ??= Imdb.MaxDegreeOfParallelism;
@@ -206,7 +206,7 @@ internal static partial class Video
                 .ParallelForEachAsync(
                     async (webDriverIndex, index, token) =>
                     {
-                        await using PlayWrightWrapper playWrightWrapper = new();
+                        await using CloakWrapper playWrightWrapper = CloakWrapper.Create(userDataDirectory: @$"D:\Temp\CloakBrowser{webDriverIndex:00}\");
                         while (movies.TryDequeue(out string? movie))
                         {
                             int movieIndex = totalCountToDownload - movies.Count;

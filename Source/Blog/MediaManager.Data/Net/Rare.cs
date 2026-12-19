@@ -84,7 +84,7 @@ internal static class Rare
             .Distinct(imdbId => imdbId.Value)
             .ToArray();
         int length = imdbIds.Length;
-        await using PlayWrightWrapper playWrightWrapper = new("https://www.imdb.com/");
+        await using CloakWrapper playWrightWrapper = CloakWrapper.Create("https://www.imdb.com/");
         await imdbIds
             .OrderBy(imdbId => imdbId.Value)
             .ForEachAsync(async (imdbId, index) =>

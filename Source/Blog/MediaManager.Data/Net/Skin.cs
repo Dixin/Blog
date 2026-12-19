@@ -48,7 +48,7 @@ internal static class Skin
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new();
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
                     IPage page = await playWrightWrapper.PageAsync();
                     while (pageNumbers.TryDequeue(out int pageNumber))
                     {
@@ -93,7 +93,7 @@ internal static class Skin
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new();
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
                     IPage page = await playWrightWrapper.PageAsync();
                     while (pageNumbers.TryDequeue(out int pageNumber))
                     {
@@ -150,7 +150,7 @@ internal static class Skin
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new();
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
                     IPage page = await playWrightWrapper.PageAsync();
                     while (urls.TryDequeue(out string? url))
                     {
@@ -206,7 +206,7 @@ internal static class Skin
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new(cookieFile: FileCookie);
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
                     while (urls.TryDequeue(out string? url))
                     {
                         metadata[url] = await DownloadMemberMediaMetadataAsync(url, metadataFiles, cacheFiles, useCache, playWrightWrapper, log, token);
@@ -250,7 +250,7 @@ internal static class Skin
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new(cookieFile: FileCookie);
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
                     while (urls.TryDequeue(out string? url))
                     {
                         metadata[url] = await Retry.FixedIntervalAsync(

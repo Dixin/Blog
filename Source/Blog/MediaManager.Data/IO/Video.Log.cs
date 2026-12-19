@@ -2772,7 +2772,7 @@ internal static partial class Video
             log(length.ToString());
         }
 
-        await using PlayWrightWrapper playwrightWrapper = new();
+        await using CloakWrapper playwrightWrapper = CloakWrapper.Create();
         IPage page = await playwrightWrapper.PageAsync();
         await (await playwrightWrapper.PageAsync()).Locator("#pager_links").WaitForAsync(new LocatorWaitForOptions() { State = WaitForSelectorState.Visible });
 

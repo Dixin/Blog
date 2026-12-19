@@ -36,7 +36,7 @@ internal static class Preferred
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
                     IPage page = await playWrightWrapper.PageAsync();
                     while (pageIndexes.TryDequeue(out int pageIndex))
                     {
@@ -130,7 +130,7 @@ internal static class Preferred
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
                     IPage page = await playWrightWrapper.PageAsync();
                     while (summaries.TryDequeue(out PreferredSummary? summary))
                     {

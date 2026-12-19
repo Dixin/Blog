@@ -226,10 +226,11 @@ internal static partial class Video
         });
     }
 
-    private static async Task<bool> DownloadImdbMetadataAsync(
-        string directory, PlayWrightWrapper? playWrightWrapper, Lock? @lock = null,
+    private static async Task<bool> DownloadImdbMetadataAsync<TPlayWrightWrapper>(
+        string directory, TPlayWrightWrapper? playWrightWrapper, Lock? @lock = null,
         bool overwrite = false, bool useCache = false, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null,
         Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -292,9 +293,10 @@ internal static partial class Video
         return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, @lock, overwrite, useCache, log, cancellationToken);
     }
 
-    internal static async Task<bool> DownloadImdbMetadataAsync(
+    internal static async Task<bool> DownloadImdbMetadataAsync<TPlayWrightWrapper>(
         string imdbId, string metadataDirectory, string cacheDirectory, string[] metadataFiles, HashSet<string> cacheFiles,
-        PlayWrightWrapper? playWrightWrapper, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? log = null, CancellationToken cancellationToken = default)
+        TPlayWrightWrapper? playWrightWrapper, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? log = null, CancellationToken cancellationToken = default)
+        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -632,7 +634,7 @@ internal static partial class Video
             .ToArray();
         if (movies.Any())
         {
-            await using PlayWrightWrapper playWrightWrapper = new("https://www.imdb.com/");
+            await using CloakWrapper playWrightWrapper = CloakWrapper.Create("https://www.imdb.com/");
             Lock @lock = new();
             await movies.ForEachAsync(
                 async movie => await DownloadImdbMetadataAsync(movie, playWrightWrapper, @lock, overwrite, useCache, resolveImdbIdConflict, log, cancellationToken),
@@ -1005,7 +1007,7 @@ internal static partial class Video
             .ParallelForEachAsync(
                 async (webDriverIndex, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = new("https://movie.douban.com/", Path.Combine(settings.DirectoryLibrary, "Metadata.Douban.Cookies.json"));
+                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create("https://movie.douban.com/", Path.Combine(settings.DirectoryLibrary, "Metadata.Douban.Cookies.json"));
                     IPage page = await playWrightWrapper.PageAsync();
                     while (movies.TryDequeue(out string? movie))
                     {
