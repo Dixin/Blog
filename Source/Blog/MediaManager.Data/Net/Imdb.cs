@@ -1,7 +1,5 @@
 ﻿namespace MediaManager.Net;
 
-using CloakBrowser;
-using CloakBrowser.Human;
 using CsQuery;
 using Examples.Common;
 using Examples.IO;
@@ -11,11 +9,10 @@ using MediaManager.IO;
 using Microsoft.Playwright;
 using Microsoft.Practices.EnterpriseLibrary.TransientFaultHandling;
 using Spectre.Console;
-using Range = System.Range;
 
 internal static partial class Imdb
 {
-    internal static readonly int MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 12);
+    internal static readonly int MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 1);
 
     private const string PageSelector = "main .ipc-page-grid__item";
 
@@ -447,19 +444,16 @@ internal static partial class Imdb
                     await Retry.FixedIntervalAsync(
                         async () =>
                         {
-                            ILocator knowLocator = page.GetByTestId("DidYouKnow");
-                            if (await knowLocator.CountAsync() > 0)
+                            ILocator storylineLocator = page.Locator("[data-testid='Storyline']");
+                            if (await storylineLocator.CountAsync() == 0)
                             {
-                                await knowLocator.ScrollIntoViewIfNeededAsync();
-                            }
-                            else
-                            {
-                                ILocator topPicksLocator = await page.WaitForCountAsync("[data-cel-widget='DynamicFeature_TopPicks']", locatorCount: 1, cancellationToken: cancellationToken);
-                                await topPicksLocator.ScrollIntoViewIfNeededAsync();
+                                ILocator advisoriesLocator = page.Locator("[data-testid='content-rating-empty-state'], [data-testid='content-rating']");
+                                Debug.Assert(await advisoriesLocator.CountAsync() > 0);
+                                await advisoriesLocator.First.ScrollIntoViewIfNeededAsync();
+                                await page.Keyboard.PressAsync("PageUp");
+                                await page.WaitForSelectorAsync("[data-testid='Storyline']");
                             }
 
-                            await page.Keyboard.PressAsync("PageUp");
-                            await page.WaitForSelectorAsync("[data-testid='Storyline']");
                             imdbHtml = await page.ContentAsync();
                             imdbCQ = imdbHtml;
                         },
