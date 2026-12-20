@@ -4,6 +4,7 @@ using Examples.Common;
 using Examples.IO;
 using Examples.Linq;
 using MediaManager.Net;
+using Microsoft.Playwright;
 using Microsoft.Practices.EnterpriseLibrary.TransientFaultHandling;
 using Spectre.Console;
 using Xabe.FFmpeg;
@@ -200,20 +201,20 @@ internal static partial class Video
 
         int totalCountToDownload = movies.Count;
         Lock @lock = new();
+        await using CloakWrapper playWrightWrapper = CloakWrapper.Create(userDataDirectory: @$"D:\Temp\CloakBrowser00\");
         await Retry.FixedIntervalAsync(
             async () => await Enumerable
                 .Range(0, degreeOfParallelism.Value)
                 .ParallelForEachAsync(
                     async (webDriverIndex, index, token) =>
                     {
-                        await using CloakWrapper playWrightWrapper = CloakWrapper.Create(userDataDirectory: @$"D:\Temp\CloakBrowser{webDriverIndex:00}\");
+                        IPage page = await playWrightWrapper.NewPageAsync();
                         while (movies.TryDequeue(out string? movie))
                         {
                             int movieIndex = totalCountToDownload - movies.Count;
                             log($"[yellow]{movieIndex * 100 / totalCountToDownload}% - {movieIndex}/{totalCountToDownload}[/] - [green]{movie.EscapeMarkup()}[/]");
-
                             if (!await Retry.FixedIntervalAsync(
-                                async () => await DownloadImdbMetadataAsync(movie, playWrightWrapper, @lock, overwrite, useCache, resolveImdbIdConflict, log, token),
+                                async () => await DownloadImdbMetadataAsync(movie, playWrightWrapper, page, @lock, overwrite, useCache, resolveImdbIdConflict, log, token),
                                 cancellationToken: token))
                             {
                                 Interlocked.Decrement(ref totalCountToDownload);

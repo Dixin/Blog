@@ -44,12 +44,12 @@ internal static class Skin
             ? JsonHelper.DeserializeFromFile<ConcurrentDictionary<string, SkinMediaSummary>>(FileMetadataMediaSummaries)
             : [];
         ConcurrentQueue<int> pageNumbers = new(Enumerable.Range(1, 5));
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
+        IPage page = await playWrightWrapper.NewPageAsync();
         await Enumerable.Range(0, MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
-                    IPage page = await playWrightWrapper.PageAsync();
                     while (pageNumbers.TryDequeue(out int pageNumber))
                     {
                         string url = $"{BaseUrl}/search/titles?page={pageNumber}&sort=most_recent";
@@ -89,12 +89,12 @@ internal static class Skin
             ? JsonHelper.DeserializeFromFile<ConcurrentDictionary<string, SkinCelebritySummary>>(FileMetadataCelebritySummaries)
             : [];
         ConcurrentQueue<int> pageNumbers = new(Enumerable.Range(1, 1054));
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
+        IPage page = await playWrightWrapper.NewPageAsync();
         await Enumerable.Range(0, MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
-                    IPage page = await playWrightWrapper.PageAsync();
                     while (pageNumbers.TryDequeue(out int pageNumber))
                     {
                         string url = $"{BaseUrl}/search/celebs?page={pageNumber}&sort=most_recent";
@@ -145,13 +145,13 @@ internal static class Skin
             urls = new(urls.Take(getRange(urls.Count)));
         }
 
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
+        IPage page = await playWrightWrapper.NewPageAsync();
         await Enumerable
             .Range(0, MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create();
-                    IPage page = await playWrightWrapper.PageAsync();
                     while (urls.TryDequeue(out string? url))
                     {
                         string html = string.Empty;
@@ -201,15 +201,16 @@ internal static class Skin
         }
 
         int downloadedCount = 0;
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
+        IPage page = await playWrightWrapper.NewPageAsync();
         await Enumerable
             .Range(0, MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
                     while (urls.TryDequeue(out string? url))
                     {
-                        metadata[url] = await DownloadMemberMediaMetadataAsync(url, metadataFiles, cacheFiles, useCache, playWrightWrapper, log, token);
+                        metadata[url] = await DownloadMemberMediaMetadataAsync(url, metadataFiles, cacheFiles, useCache, page, log, token);
                     }
 
                     if (Interlocked.Increment(ref downloadedCount) % WriteCount == 0)
@@ -245,16 +246,17 @@ internal static class Skin
         }
 
         int downloadedCount = 0;
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
+        IPage page = await playWrightWrapper.NewPageAsync();
         await Enumerable
             .Range(0, MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: FileCookie);
                     while (urls.TryDequeue(out string? url))
                     {
                         metadata[url] = await Retry.FixedIntervalAsync(
-                            async () => await DownloadMemberCelebrityMetadataAsync(url, metadataFiles, cacheFiles, useCache, playWrightWrapper, log, token),
+                            async () => await DownloadMemberCelebrityMetadataAsync(url, metadataFiles, cacheFiles, useCache, page, log, token),
                             cancellationToken: token);
                     }
 
@@ -269,7 +271,7 @@ internal static class Skin
         await JsonHelper.SerializeToFileAsync(metadata, FileMetadataCelebrities, cancellationToken: cancellationToken);
     }
 
-    private static async Task<SkinMediaMetadata> DownloadMemberMediaMetadataAsync(string url, HashSet<string> metadataFiles, HashSet<string> cacheFiles, bool useCache, PlayWrightWrapper playWrightWrapper, Action<string>? log = null, CancellationToken cancellationToken = default)
+    private static async Task<SkinMediaMetadata> DownloadMemberMediaMetadataAsync(string url, HashSet<string> metadataFiles, HashSet<string> cacheFiles, bool useCache, IPage page, Action<string>? log = null, CancellationToken cancellationToken = default)
     {
         log ??= Logger.WriteLine;
 
@@ -283,7 +285,7 @@ internal static class Skin
 
         string clipsUrl = $"{BaseUrl}{url}/clips";
         string clipsFile = Path.Combine(DirectoryMetadataMediaCache, $"{fileName}{Video.Delimiter}Clips{Video.ImdbCacheExtension}");
-        (string Content, string File)[] clipHtmls = await GetHtmlsAsync(clipsUrl, clipsFile, cacheFiles, useCache, playWrightWrapper, "#clips .thumbnails", cancellationToken: cancellationToken);
+        (string Content, string File)[] clipHtmls = await GetHtmlsAsync(clipsUrl, clipsFile, cacheFiles, useCache, page, "#clips .thumbnails", cancellationToken: cancellationToken);
         foreach ((string Content, string File) html in clipHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
         {
             FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -361,7 +363,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] pictureHtmls = await GetHtmlsAsync(
-                picturesUrl, picturesFile, cacheFiles, useCache, playWrightWrapper, "#pics .thumbnails", cancellationToken: cancellationToken);
+                picturesUrl, picturesFile, cacheFiles, useCache, page, "#pics .thumbnails", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in pictureHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -431,7 +433,7 @@ internal static class Skin
                 celebritiesFile,
                 cacheFiles,
                 useCache,
-                playWrightWrapper,
+                page,
                 "#appearances",
                 async page => await page.ClickOrPressAsync("button.drawer-toggle", unload: () => page.Locator(".loading-icon"), cancellationToken: cancellationToken),
                 cancellationToken);
@@ -534,7 +536,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] celebritySceneHtmls = await GetHtmlsAsync(
-                celebrityScenesUrl, celebrityScenesFile, cacheFiles, useCache, playWrightWrapper, "#nude_scene_guide", cancellationToken: cancellationToken);
+                celebrityScenesUrl, celebrityScenesFile, cacheFiles, useCache, page, "#nude_scene_guide", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in celebritySceneHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -592,7 +594,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] episodeHtmls = await GetHtmlsAsync(
-                episodesUrl, episodesFile, cacheFiles, useCache, playWrightWrapper, "#episode_guide", cancellationToken: cancellationToken);
+                episodesUrl, episodesFile, cacheFiles, useCache, page, "#episode_guide", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in episodeHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -682,7 +684,7 @@ internal static class Skin
         return metadata;
     }
 
-    private static async Task<SkinCelebrityMetadata> DownloadMemberCelebrityMetadataAsync(string url, HashSet<string> metadataFiles, HashSet<string> cacheFiles, bool useCache, PlayWrightWrapper playWrightWrapper, Action<string>? log = null, CancellationToken cancellationToken = default)
+    private static async Task<SkinCelebrityMetadata> DownloadMemberCelebrityMetadataAsync(string url, HashSet<string> metadataFiles, HashSet<string> cacheFiles, bool useCache, IPage page, Action<string>? log = null, CancellationToken cancellationToken = default)
     {
         log ??= Logger.WriteLine;
 
@@ -696,7 +698,7 @@ internal static class Skin
 
         string clipsUrl = $"{BaseUrl}{url}/clips";
         string clipsFile = Path.Combine(DirectoryMetadataCelebritiesCache, $"{fileName}{Video.Delimiter}Clips{Video.ImdbCacheExtension}");
-        (string Content, string File)[] clipHtmls = await GetHtmlsAsync(clipsUrl, clipsFile, cacheFiles, useCache, playWrightWrapper, "#clips .thumbnails", cancellationToken: cancellationToken);
+        (string Content, string File)[] clipHtmls = await GetHtmlsAsync(clipsUrl, clipsFile, cacheFiles, useCache, page, "#clips .thumbnails", cancellationToken: cancellationToken);
         foreach ((string Content, string File) html in clipHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
         {
             FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -777,7 +779,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] pictureHtmls = await GetHtmlsAsync(
-                picturesUrl, picturesFile, cacheFiles, useCache, playWrightWrapper, "#pics .thumbnails", cancellationToken: cancellationToken);
+                picturesUrl, picturesFile, cacheFiles, useCache, page, "#pics .thumbnails", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in pictureHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -850,7 +852,7 @@ internal static class Skin
                 celebritiesFile,
                 cacheFiles,
                 useCache,
-                playWrightWrapper,
+                page,
                 "#appearances",
                 async page => await page.ClickOrPressAsync("button.drawer-toggle", unload: () => page.Locator(".loading-icon"), cancellationToken: cancellationToken),
                 cancellationToken);
@@ -956,7 +958,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] celebritySceneHtmls = await GetHtmlsAsync(
-                celebrityScenesUrl, celebrityScenesFile, cacheFiles, useCache, playWrightWrapper, "#nude_scene_guide", cancellationToken: cancellationToken);
+                celebrityScenesUrl, celebrityScenesFile, cacheFiles, useCache, page, "#nude_scene_guide", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in celebritySceneHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -1014,7 +1016,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] playlistHtmls = await GetHtmlsAsync(
-                playlistsUrl, playlistsFile, cacheFiles, useCache, playWrightWrapper, "#playlists", cancellationToken: cancellationToken);
+                playlistsUrl, playlistsFile, cacheFiles, useCache, page, "#playlists", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in playlistHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -1059,7 +1061,7 @@ internal static class Skin
         else
         {
             (string Content, string File)[] videoHtmls = await GetHtmlsAsync(
-                videosUrl, videosFile, cacheFiles, useCache, playWrightWrapper, "#original_videos", cancellationToken: cancellationToken);
+                videosUrl, videosFile, cacheFiles, useCache, page, "#original_videos", cancellationToken: cancellationToken);
             foreach ((string Content, string File) html in videoHtmls.Where(html => html.File.IsNotNullOrWhiteSpace()))
             {
                 FileHelper.WriteText(html.File, html.Content, ref writeLock, true);
@@ -1094,9 +1096,8 @@ internal static class Skin
         return metadata;
     }
 
-    private static async Task<(string Content, string File)[]> GetHtmlsAsync(string url, string fileInitial, HashSet<string> cacheFiles, bool useCache, PlayWrightWrapper playWrightWrapper, string selector, Func<IPage, ValueTask>? update = null, CancellationToken cancellationToken = default)
+    private static async Task<(string Content, string File)[]> GetHtmlsAsync(string url, string fileInitial, HashSet<string> cacheFiles, bool useCache, IPage page, string selector, Func<IPage, ValueTask>? update = null, CancellationToken cancellationToken = default)
     {
-        IPage page = await playWrightWrapper.PageAsync();
         (string Content, string File) firstHtml;
         string firstFile = PathHelper.AddFilePostfix(fileInitial, $"{Video.Delimiter}1");
         if (cacheFiles.Contains(firstFile))

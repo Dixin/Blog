@@ -226,11 +226,10 @@ internal static partial class Video
         });
     }
 
-    private static async Task<bool> DownloadImdbMetadataAsync<TPlayWrightWrapper>(
-        string directory, TPlayWrightWrapper? playWrightWrapper, Lock? @lock = null,
+    private static async Task<bool> DownloadImdbMetadataAsync(
+        string directory, IPlayWrightWrapper? playWrightWrapper, IPage page, Lock? @lock = null,
         bool overwrite = false, bool useCache = false, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null,
         Action<string>? log = null, CancellationToken cancellationToken = default)
-        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
     {
         log ??= Logger.WriteLine;
 
@@ -290,13 +289,12 @@ internal static partial class Video
         Debug.Assert(imdbId.IsImdbId() || imdbId.EqualsOrdinal(NotExistingFlag));
         log($"Start {directory.EscapeMarkup()}");
         await TmdbMetadata.WriteTmdbXmlMetadataAsync(directory, files, overwrite, log, cancellationToken);
-        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, @lock, overwrite, useCache, log, cancellationToken);
+        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, page, @lock, overwrite, useCache, log, cancellationToken);
     }
 
-    internal static async Task<bool> DownloadImdbMetadataAsync<TPlayWrightWrapper>(
+    internal static async Task<bool> DownloadImdbMetadataAsync(
         string imdbId, string metadataDirectory, string cacheDirectory, string[] metadataFiles, HashSet<string> cacheFiles,
-        TPlayWrightWrapper? playWrightWrapper, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? log = null, CancellationToken cancellationToken = default)
-        where TPlayWrightWrapper : IPlayWrightWrapper<TPlayWrightWrapper>
+        IPlayWrightWrapper? playWrightWrapper, IPage page, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? log = null, CancellationToken cancellationToken = default)
     {
         log ??= Logger.WriteLine;
 
@@ -467,7 +465,7 @@ internal static partial class Video
             useCache ? parentTriviaFile : string.Empty,
             useCache ? parentVersionsFile : string.Empty,
 
-            playWrightWrapper, cacheFiles, @lock, log, cancellationToken);
+            playWrightWrapper, page, cacheFiles, @lock, log, cancellationToken);
         Debug.Assert(imdbHtml.IsNotNullOrWhiteSpace());
         if (imdbMetadata.Regions.IsEmpty())
         {
@@ -635,9 +633,10 @@ internal static partial class Video
         if (movies.Any())
         {
             await using CloakWrapper playWrightWrapper = CloakWrapper.Create("https://www.imdb.com/");
+            IPage page = await playWrightWrapper.NewPageAsync();
             Lock @lock = new();
             await movies.ForEachAsync(
-                async movie => await DownloadImdbMetadataAsync(movie, playWrightWrapper, @lock, overwrite, useCache, resolveImdbIdConflict, log, cancellationToken),
+                async movie => await DownloadImdbMetadataAsync(movie, playWrightWrapper, page, @lock, overwrite, useCache, resolveImdbIdConflict, log, cancellationToken),
                 cancellationToken);
         }
     }
@@ -1002,13 +1001,13 @@ internal static partial class Video
             ? EnumerateDirectories(directory, level).Where(movie => !VideoDirectoryInfo.TryParse(movie, out _))
             : EnumerateDirectories(directory, level));
         List<(string Title, string Year, string Directory, string ImdbId)> noTranslation = [];
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create("https://movie.douban.com/", Path.Combine(settings.DirectoryLibrary, "Metadata.Douban.Cookies.json"));
         await Enumerable
             .Range(0, Douban.MaxDegreeOfParallelism)
             .ParallelForEachAsync(
                 async (webDriverIndex, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create("https://movie.douban.com/", Path.Combine(settings.DirectoryLibrary, "Metadata.Douban.Cookies.json"));
-                    IPage page = await playWrightWrapper.PageAsync();
+                    IPage page = await playWrightWrapper.NewPageAsync();
                     while (movies.TryDequeue(out string? movie))
                     {
                         string[] metadataFiles = Directory

@@ -30,14 +30,14 @@ internal static class Preferred
         ConcurrentQueue<int> pageIndexes = new(Enumerable.Range(initialPageIndex, int.MaxValue).Where(predicate));
         log($"All summary count: {allSummaries.Count}");
 
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
         Lock writeJsonLock = new();
         await Enumerable
             .Range(0, degreeOfParallelism.Value)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
-                    IPage page = await playWrightWrapper.PageAsync();
+                    IPage page = await playWrightWrapper.NewPageAsync();
                     while (pageIndexes.TryDequeue(out int pageIndex))
                     {
                         CQ cq;
@@ -125,13 +125,13 @@ internal static class Preferred
         int summaryIndex = 0;
         int summaryCount = summaries.Count;
         Lock writeJsonLock = new();
+        await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
         await Enumerable
             .Range(0, degreeOfParallelism.Value)
             .ParallelForEachAsync(
                 async (index, _, token) =>
                 {
-                    await using PlayWrightWrapper playWrightWrapper = PlayWrightWrapper.Create(cookieFile: Path.Combine(settings.DirectoryLibrary, CookieFile), loadMedia: true);
-                    IPage page = await playWrightWrapper.PageAsync();
+                    IPage page = await playWrightWrapper.NewPageAsync();
                     while (summaries.TryDequeue(out PreferredSummary? summary))
                     {
                         token.ThrowIfCancellationRequested();

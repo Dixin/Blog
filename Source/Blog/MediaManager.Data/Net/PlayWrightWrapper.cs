@@ -3,7 +3,7 @@
 using Examples.Common;
 using Microsoft.Playwright;
 
-internal class PlayWrightWrapper : IPlayWrightWrapper<PlayWrightWrapper>
+internal class PlayWrightWrapper : IPlayWrightWrapper, ICreatable<PlayWrightWrapper, string, string, bool, string>
 {
     private readonly string initialUrl;
 
@@ -13,13 +13,13 @@ internal class PlayWrightWrapper : IPlayWrightWrapper<PlayWrightWrapper>
 
     private readonly string userDataDirectory;
 
+    private readonly Lock @lock = new();
+
     private IPlaywright? playwright;
 
     private IBrowser? browser;
 
     private IBrowserContext? context;
-
-    private IPage? page;
 
     private PlayWrightWrapper(string initialUrl = "", string cookieFile = "", bool loadMedia = false, string userDataDirectory = "")
     {
@@ -29,53 +29,45 @@ internal class PlayWrightWrapper : IPlayWrightWrapper<PlayWrightWrapper>
         this.userDataDirectory = userDataDirectory;
     }
 
-    public static PlayWrightWrapper Create(string initialUrl = "", string cookieFile = "", bool loadMedia = false, string userDataDirectory = "") => 
+    public static PlayWrightWrapper Create(string initialUrl = "", string cookieFile = "", bool loadMedia = false, string userDataDirectory = "") =>
         new(initialUrl, cookieFile, loadMedia, userDataDirectory);
 
-    public ValueTask<IPage> PageAsync() => this.page is null ? this.InitializeAsync(this.initialUrl) : ValueTask.FromResult(this.page);
-
-    private async ValueTask<IPage> InitializeAsync(string url)
+    public async Task<IPage> NewPageAsync(string url = "", CancellationToken cancellationToken = default)
     {
         if (!Path.Exists(this.userDataDirectory))
         {
             Directory.CreateDirectory(this.userDataDirectory);
         }
 
-        this.playwright = await Playwright.CreateAsync();
-        this.context = await this.playwright.Chromium.LaunchPersistentContextAsync(this.userDataDirectory, new BrowserTypeLaunchPersistentContextOptions() { Headless = false });
-        this.browser = this.context.Browser;
-        if (this.cookieFile.IsNotNullOrWhiteSpace())
+        lock (@lock)
         {
-            Cookie[] cookies = await JsonHelper.DeserializeFromFileAsync<Cookie[]>(this.cookieFile);
-            await this.context.AddCookiesAsync(cookies);
+            this.playwright ??= Playwright.CreateAsync().Result;
+            this.context ??= this.playwright.Chromium.LaunchPersistentContextAsync(this.userDataDirectory, new BrowserTypeLaunchPersistentContextOptions() { Headless = false }).Result;
+            this.browser ??= this.context.Browser;
+            if (this.cookieFile.IsNotNullOrWhiteSpace())
+            {
+                Cookie[] cookies = JsonHelper.DeserializeFromFile<Cookie[]>(this.cookieFile);
+                this.context.AddCookiesAsync(cookies).Wait();
+            }
         }
 
-        this.page = await this.context.NewPageAsync();
+        IPage page = await this.context.NewPageAsync();
         if (!this.loadMedia)
         {
-            await this.page.AbortMediaAsync();
+            await page.AbortMediaAsync();
         }
 
         if (url.IsNotNullOrWhiteSpace())
         {
-            IResponse? response = await this.page.GotoAsync(url);
+            IResponse? response = await page.GotoAsync(url);
             Debug.Assert(response is not null && response.Ok);
         }
 
-        return this.page;
+        return page;
     }
 
     public async ValueTask DisposeAsync()
     {
-        try { }
-        finally
-        {
-            if (this.page is not null)
-            {
-                await this.page.CloseAsync();
-            }
-        }
-
         try { }
         finally
         {
@@ -100,15 +92,6 @@ internal class PlayWrightWrapper : IPlayWrightWrapper<PlayWrightWrapper>
             this.playwright?.Dispose();
         }
     }
-
-    public async Task<IPage> RestartAsync(TimeSpan? wait = null, string initialUrl = "", CancellationToken cancellationToken = default)
-    {
-        await this.DisposeAsync();
-        await Task.Delay(wait ??= PageHelper.DefaultErrorWait, cancellationToken);
-        return await this.InitializeAsync(initialUrl);
-    }
-
-    public async Task<string> GetUrlAsync() => (await this.PageAsync()).Url;
 
     internal static async Task ConvertCookies(string cookieFile)
     {

@@ -2773,8 +2773,8 @@ internal static partial class Video
         }
 
         await using CloakWrapper playwrightWrapper = CloakWrapper.Create();
-        IPage page = await playwrightWrapper.PageAsync();
-        await (await playwrightWrapper.PageAsync()).Locator("#pager_links").WaitForAsync(new LocatorWaitForOptions() { State = WaitForSelectorState.Visible });
+        IPage page = await playwrightWrapper.NewPageAsync();
+        await page.Locator("#pager_links").WaitForAsync(new LocatorWaitForOptions() { State = WaitForSelectorState.Visible });
 
         if (updateMetadata)
         {
@@ -2784,7 +2784,7 @@ internal static partial class Video
                 try
                 {
                     await Retry.FixedIntervalAsync(
-                        async () => await DownloadImdbMetadataAsync(imdbMetadata.ImdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles.Values.ToArray(), cacheFiles, playwrightWrapper, overwrite: true, useCache: false, log: log, cancellationToken: cancellationToken),
+                        async () => await DownloadImdbMetadataAsync(imdbMetadata.ImdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles.Values.ToArray(), cacheFiles, playwrightWrapper, page, overwrite: true, useCache: false, log: log, cancellationToken: cancellationToken),
                     isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError }, cancellationToken: cancellationToken);
                 }
                 catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.InternalServerError)
