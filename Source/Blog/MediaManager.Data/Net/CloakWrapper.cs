@@ -45,7 +45,7 @@ internal class CloakWrapper : IPlayWrightWrapper, ICreatable<CloakWrapper, strin
                 Headless = false,
                 Humanize = true,
                 //HumanPreset = HumanPreset.Careful,
-                LicenseKey = "cb_b821f4283c7b4db5893b463cc9d6ed97",
+                LicenseKey = "",
             }).Result;
 
             if (this.context is null)
