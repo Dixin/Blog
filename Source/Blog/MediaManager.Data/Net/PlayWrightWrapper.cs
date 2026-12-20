@@ -42,12 +42,15 @@ internal class PlayWrightWrapper : IPlayWrightWrapper, ICreatable<PlayWrightWrap
         lock (@lock)
         {
             this.playwright ??= Playwright.CreateAsync().Result;
-            this.context ??= this.playwright.Chromium.LaunchPersistentContextAsync(this.userDataDirectory, new BrowserTypeLaunchPersistentContextOptions() { Headless = false }).Result;
-            this.browser ??= this.context.Browser;
-            if (this.cookieFile.IsNotNullOrWhiteSpace())
+            if (this.context is null)
             {
-                Cookie[] cookies = JsonHelper.DeserializeFromFile<Cookie[]>(this.cookieFile);
-                this.context.AddCookiesAsync(cookies).Wait();
+                this.context = this.playwright.Chromium.LaunchPersistentContextAsync(this.userDataDirectory, new BrowserTypeLaunchPersistentContextOptions() { Headless = false }).Result;
+                this.browser = this.context.Browser;
+                if (this.cookieFile.IsNotNullOrWhiteSpace())
+                {
+                    Cookie[] cookies = JsonHelper.DeserializeFromFile<Cookie[]>(this.cookieFile);
+                    this.context.AddCookiesAsync(cookies).Wait();
+                }
             }
         }
 
