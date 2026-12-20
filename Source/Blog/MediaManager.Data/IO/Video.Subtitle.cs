@@ -983,8 +983,10 @@ internal static partial class Video
         log ??= Logger.WriteLine;
 
         RenameFiles(
-            directory, 
+            directory,
             (file, index) => file
+                .ReplaceIgnoreCase(".chi-简体中文", ".chs")
+                .ReplaceIgnoreCase(".chi-繁體中文", ".cht")
                 .ReplaceIgnoreCase(".chi-廣東話", ".cht-cantonese")
                 .ReplaceIgnoreCase(".chi-中文_(繁體)", ".cht")
                 .ReplaceIgnoreCase(".chi-中文_(简體)", ".chs")
@@ -1052,8 +1054,18 @@ internal static partial class Video
                             {
                                 string newSuffix = suffix[..4];
                                 log(nonVideo.nonVideo.EscapeMarkup());
-                                log(FileHelper.ReplaceFileNameWithoutExtension(nonVideo.nonVideo, videoName + newSuffix).EscapeMarkup());
-                                log(string.Empty);
+                                string destination = PathHelper.ReplaceFileNameWithoutExtension(nonVideo.nonVideo, videoName + newSuffix);
+                                if (File.Exists(destination))
+                                {
+                                    Debugger.Break();
+                                }
+
+                                if (File.Exists(nonVideo.nonVideo))
+                                {
+                                    FileHelper.Move(nonVideo.nonVideo, destination);
+                                    log(destination.EscapeMarkup());
+                                    log(string.Empty);
+                                }
                             }
                             else
                             {

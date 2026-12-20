@@ -39,7 +39,7 @@ internal static partial class Video
 
     private const string ImdbCacheSearchPattern = $"{PathHelper.AllSearchPattern}{ImdbCacheExtension}";
 
-    private static readonly string[] SubtitleLanguages = ["baq", "ben", "bho", "bok", "bul", "can", "cat", "chs", "cht", "cro", "cze", "dan", "dut", "ekk", "eng", "est", "fil", "fin", "fre", "glg", "gre", "heb", "hin", "hrv", "ind", "ger", "hun", "ice", "ita", "jpn", "kan", "khk", "kor", "lat", "lav", "lit", "mac", "mal", "may", "nob", "nor", "pol", "por", "rum", "rus", "slo", "slv", "spa", "srp", "swe", "tam", "tel", "tgl", "tha", "ukr", "vie"];
+    private static readonly string[] SubtitleLanguages = ["baq", "ben", "bho", "bok", "bul", "can", "cat", "chs", "cht", "cro", "cze", "dan", "dut", "ekk", "eng", "est", "fil", "fin", "fre", "glg", "gre", "heb", "hin", "hrv", "ind", "ger", "hun", "ice", "ita", "jpn", "kan", "khk", "kor", "lat", "lav", "lit", "mac", "mal", "may", "mon", "nob", "nor", "pol", "por", "rum", "rus", "slo", "slv", "spa", "srp", "swe", "tam", "tel", "tgl", "tha", "ukr", "vie"];
 
     internal const string NotExistingFlag = VersionSeparator;
 

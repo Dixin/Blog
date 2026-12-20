@@ -440,6 +440,7 @@ internal static partial class Imdb
                             ILocator storylineLocator = page.Locator("[data-testid='Storyline']");
                             if (await storylineLocator.CountAsync() == 0)
                             {
+                                await page.WaitForSelectorAsync("[data-testid='content-rating-empty-state'], [data-testid='content-rating']");
                                 ILocator advisoriesLocator = page.Locator("[data-testid='content-rating-empty-state'], [data-testid='content-rating']");
                                 Debug.Assert(await advisoriesLocator.CountAsync() > 0);
                                 await advisoriesLocator.First.ScrollIntoViewIfNeededAsync();
