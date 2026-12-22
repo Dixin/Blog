@@ -38,7 +38,7 @@ using TextWriterTraceListener textTraceListener = new(Path.Combine(Path.GetTempP
 using ConsoleTraceListener consoleTraceListener = new();
 Trace.Listeners.Add(consoleTraceListener);
 Console.OutputEncoding = Encoding.UTF8; // Or Unicode.
-FFmpeg.SetExecutablesPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.2-full_build\bin"));
+// FFmpeg.SetExecutablesPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin"));
 Action<string> log = Logger.WriteLine;
 
 DirectorySettings[][] mediaDrives = [
@@ -412,7 +412,7 @@ DirectorySettings[][] metadataDrives = [
 //await Top.DownloadMetadataAsync(settings.MovieTopH264720PUrl, settings.MovieTopH264720PMetadata, index => index <= 10);
 //await Top.DownloadMetadataAsync(settings.TVTopX265Url, settings.TVTopX265Metadata, index => index <= 5);
 
-//await Preferred.DownloadMetadataAsync(settings, index => index <= 3547);
+//await Preferred.DownloadMetadataAsync(settings, index => index < 3547, cacheDirectory:@"");
 //await Preferred.DownloadAllTorrentsAsync(settings, false);
 //await Preferred.WriteFileMetadataAsync(settings, false);
 //await Preferred.CleanUpMetadataErrorsAsync(settings);
@@ -437,13 +437,13 @@ DirectorySettings[][] metadataDrives = [
 
 //await Video.PrintMovieVersions(settings, log, cancellationTokenSource.Token,
 //    (@"G:\Files\Library", 3),
-//    (@"H:\Files\Library", 3),
+//    (@"M:\Files\Library", 3),
 //    (@"I:\Files\Library", 3),
 //    (@"K:\Files\Library.Movies\Movies Controversial.非主流电影", 2),
 //    (@"K:\Files\Library.Movies\Movies Musical.音乐", 2));
 
-//await Video.PrintLibraryMovieVersions(settings, log, cancellationToken,
-//    @"G:\Files\Library", @"H:\Files\Library", @"I:\Files\Library", @"K:\Files\Library\Movies Controversial.非主流电影");
+// await Video.PrintLibraryMovieVersions(settings, log, cancellationToken,
+//    @"G:\Files\Library", @"M:\Files\Library", @"I:\Files\Library", @"K:\Files\Library.Movies\Movies Controversial.非主流电影", @"K:\Files\Library.Movies\Movies Musical.音乐");
 
 //await Video.PrintTVVersions(settings, log, cancellationTokenSource.Token,
 //    settings.TVControversial,
