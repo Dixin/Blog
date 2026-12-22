@@ -5,7 +5,6 @@ using Examples.Common;
 using Examples.IO;
 using Examples.Linq;
 using MediaManager.Net;
-using Spectre.Console;
 
 internal static partial class Video
 {
@@ -21,13 +20,13 @@ internal static partial class Video
                 string newFile = rename(file, index);
                 if (!file.EqualsOrdinal(newFile))
                 {
-                    log(file.EscapeMarkup());
+                    log(file);
                     if (!isDryRun)
                     {
                         FileHelper.Move(file, newFile, overwrite);
                     }
 
-                    log(newFile.EscapeMarkup());
+                    log(newFile);
                 }
             });
     }
@@ -48,13 +47,13 @@ internal static partial class Video
                     return;
                 }
 
-                log(directory.EscapeMarkup());
+                log(directory);
                 if (!isDryRun)
                 {
                     DirectoryHelper.Move(directory, newDirectory);
                 }
 
-                log(newDirectory.EscapeMarkup());
+                log(newDirectory);
             });
     }
 
@@ -142,14 +141,14 @@ internal static partial class Video
                     .ToArray()
                     .ForEach(file =>
                     {
-                        log(file.EscapeMarkup());
+                        log(file);
                         string newFile = rename(file, title).Trim();
                         if (!isDryRun)
                         {
                             FileHelper.Move(file, newFile, overwrite, true);
                         }
 
-                        log(newFile.EscapeMarkup());
+                        log(newFile);
                     });
             });
     }
@@ -359,13 +358,13 @@ internal static partial class Video
                     return;
                 }
 
-                log(movie.EscapeMarkup());
+                log(movie);
                 if (!isDryRun)
                 {
                     Directory.Move(movie, newDirectory);
                 }
 
-                log(newDirectory.EscapeMarkup());
+                log(newDirectory);
                 log(string.Empty);
             });
     }
@@ -375,7 +374,7 @@ internal static partial class Video
         log ??= Logger.WriteLine;
 
         string[] directories = EnumerateDirectories(directory, level).ToArray();
-        directories.Where(DirectoryHelper.IsHidden).Select(movie => movie.EscapeMarkup()).Prepend("Hidden backup").Append(string.Empty).ForEach(log);
+        directories.Where(DirectoryHelper.IsHidden).Select(movie => movie).Prepend("Hidden backup").Append(string.Empty).ForEach(log);
         directories
             .ForEach(movie =>
             {
@@ -397,14 +396,14 @@ internal static partial class Video
 
                 if (isRenamed)
                 {
-                    log(movie.EscapeMarkup());
+                    log(movie);
                     string newMovie = PathHelper.ReplaceDirectoryName(movie, name);
                     if (!isDryRun)
                     {
                         DirectoryHelper.Move(movie, newMovie);
                     }
 
-                    log(newMovie.EscapeMarkup());
+                    log(newMovie);
                 }
             });
     }
@@ -419,7 +418,7 @@ internal static partial class Video
             {
                 if (!VideoDirectoryInfo.TryParse(movie, out VideoDirectoryInfo? parsed))
                 {
-                    log($"!Cannot parse {movie.EscapeMarkup()}");
+                    log($"!Cannot parse {movie}");
                     return;
                 }
 
@@ -427,7 +426,7 @@ internal static partial class Video
                 string jsonFile = files.SingleOrDefault(IsImdbMetadata) ?? string.Empty;
                 if (jsonFile.IsNullOrWhiteSpace())
                 {
-                    log($"Missing JSON: {movie.EscapeMarkup()}.");
+                    log($"Missing JSON: {movie}.");
                     return;
                 }
 
@@ -477,13 +476,13 @@ internal static partial class Video
                     return;
                 }
 
-                log(movie.EscapeMarkup());
+                log(movie);
                 if (!isDryRun)
                 {
                     Directory.Move(movie, newMovie);
                 }
 
-                log(newMovie.EscapeMarkup());
+                log(newMovie);
                 log(string.Empty);
             });
     }
@@ -849,13 +848,13 @@ internal static partial class Video
                 destinationFanArt = Regex.Replace(destinationFanArt, @"(\\|\-)fanart[0-9]+\.jpg$", "$1fanart.jpg");
                 if (!fanArt.EqualsIgnoreCase(destinationFanArt))
                 {
-                    log(fanArt.EscapeMarkup());
+                    log(fanArt);
                     if (!isDryRun)
                     {
                         FileHelper.Move(fanArt, destinationFanArt, overwrite, true);
                     }
 
-                    log(destinationFanArt.EscapeMarkup());
+                    log(destinationFanArt);
                 }
             });
 
@@ -1192,11 +1191,11 @@ internal static partial class Video
                     {
                         (string[] Genres, string SubDirectory)[] matchesWithoutDrama = matches.Where(match => !match.Genres.ContainsIgnoreCase("Drama")).ToArray();
                         string subDirectory = Path.Combine(directory, (matchesWithoutDrama.Any() ? matchesWithoutDrama : matches).First().SubDirectory);
-                        log(movie.EscapeMarkup());
-                        log(subDirectory.EscapeMarkup());
+                        log(movie);
+                        log(subDirectory);
                         if (!isDryRun)
                         {
-                            log(DirectoryHelper.MoveToDirectory(movie, subDirectory).EscapeMarkup());
+                            log(DirectoryHelper.MoveToDirectory(movie, subDirectory));
                         }
 
                         log(string.Empty);
@@ -1207,18 +1206,18 @@ internal static partial class Video
                 if (regionWithoutGenres.TryGetValue(region, out string? value))
                 {
                     string subDirectory = Path.Combine(directory, value);
-                    log(movie.EscapeMarkup());
-                    log(subDirectory.EscapeMarkup());
+                    log(movie);
+                    log(subDirectory);
                     if (!isDryRun)
                     {
-                        log(DirectoryHelper.MoveToDirectory(movie, subDirectory).EscapeMarkup());
+                        log(DirectoryHelper.MoveToDirectory(movie, subDirectory));
                     }
 
                     log(string.Empty);
                     return;
                 }
 
-                log($"!{movie.EscapeMarkup()}");
+                log($"!{movie}");
             });
     }
 
@@ -1248,7 +1247,7 @@ internal static partial class Video
         log ??= Logger.WriteLine;
 
         string[] directories = EnumerateDirectories(directory, level).ToArray();
-        directories.Where(DirectoryHelper.IsHidden).Prepend("Hidden backup").Append(string.Empty).ForEach(movie => log(movie.EscapeMarkup()));
+        directories.Where(DirectoryHelper.IsHidden).Prepend("Hidden backup").Append(string.Empty).ForEach(movie => log(movie));
         directories
             .ForEach(movie =>
             {
@@ -1272,9 +1271,9 @@ internal static partial class Video
                         .SelectMany(advisory => advisory.Value)
                         .Select(advisory => advisory.Key));
                 string keywords = string.Join(VersionSeparator, OrderedKeywords.Intersect(metadata.MergedKeywords).Take(3));
-                log(movie.EscapeMarkup());
+                log(movie);
                 string newMovie = DirectoryHelper.ReplaceDirectoryName(movie, $"{name}{AdditionalMetadataSeparator}{severity}{Delimiter}{keywords}");
-                log(newMovie.EscapeMarkup());
+                log(newMovie);
             });
     }
 
@@ -1336,9 +1335,9 @@ internal static partial class Video
                 }
                 else
                 {
-                    log(movie.EscapeMarkup());
+                    log(movie);
                     string newMovie = DirectoryHelper.ReplaceDirectoryName(movie, movieName => newTitle + name[title.Length..]);
-                    log(newMovie.EscapeMarkup());
+                    log(newMovie);
                 }
 
                 log(string.Empty);
@@ -1492,9 +1491,9 @@ internal static partial class Video
                     return;
                 }
 
-                log(file.EscapeMarkup());
+                log(file);
                 string newFile = isDryRun ? PathHelper.ReplaceFileNameWithoutExtension(file, newFileName) : FileHelper.ReplaceFileNameWithoutExtension(file, newFileName);
-                log(newFileName.EndsWithIgnoreCase(extension) ? $"!{newFile.EscapeMarkup()}" : newFile.EscapeMarkup());
+                log(newFileName.EndsWithIgnoreCase(extension) ? $"!{newFile}" : newFile);
                 log("");
             });
 

@@ -21,7 +21,7 @@ internal static partial class Video
             .Where(metadata => !PathHelper.GetFileNameWithoutExtension(metadata).EndsWithIgnoreCase($"{Delimiter}{flag}"))
             .Select(metadata => (Metadata: metadata, Backup: PathHelper.AddFilePostfix(metadata, $"{Delimiter}{flag}")))
             .Where(metadata => overwrite || !File.Exists(metadata.Backup))
-            .Do(metadata => log(metadata.Backup.EscapeMarkup()))
+            .Do(metadata => log(metadata.Backup))
             .ForEach(metadata => File.Copy(metadata.Metadata, metadata.Backup, overwrite));
     }
 
@@ -229,9 +229,9 @@ internal static partial class Video
     private static async Task<bool> DownloadImdbMetadataAsync(
         string directory, IPlayWrightWrapper? playWrightWrapper, IPage page, Lock? @lock = null,
         bool overwrite = false, bool useCache = false, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null,
-        Action<string>? log = null, CancellationToken cancellationToken = default)
+        Action<string>? logMarkup = null, CancellationToken cancellationToken = default)
     {
-        log ??= Logger.WriteLine;
+        logMarkup ??= Logger.MarkupLine;
 
         HashSet<string> files = DirectoryHelper.GetFilesOrdinalIgnoreCase(directory);
         string jsonFile = files.SingleOrDefault(IsImdbMetadata, string.Empty);
@@ -244,7 +244,7 @@ internal static partial class Video
             }
             else
             {
-                log($"Skip {directory.EscapeMarkup()}.");
+                logMarkup($"Skip {directory.EscapeMarkup()}.");
                 return false;
             }
         }
@@ -259,12 +259,12 @@ internal static partial class Video
             {
                 case 0:
                     {
-                        log($"!No JSON or XML metadata in {directory.EscapeMarkup()}.");
+                        logMarkup($"!No JSON or XML metadata in {directory.EscapeMarkup()}.");
                         return false;
                     }
                 case > 1:
                     {
-                        log($"[red]!Inconsistent IMDB ids {string.Join(", ", nfoImdbIds)} in {directory.EscapeMarkup()}.[/]");
+                        logMarkup($"[red]!Inconsistent IMDB ids {string.Join(", ", nfoImdbIds)} in {directory.EscapeMarkup()}.[/]");
                         if (resolveImdbIdConflict is null)
                         {
                             return false;
@@ -287,22 +287,22 @@ internal static partial class Video
         }
 
         Debug.Assert(imdbId.IsImdbId() || imdbId.EqualsOrdinal(NotExistingFlag));
-        log($"Start {directory.EscapeMarkup()}");
-        await TmdbMetadata.WriteTmdbXmlMetadataAsync(directory, files, overwrite, log, cancellationToken);
-        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, page, @lock, overwrite, useCache, log, cancellationToken);
+        logMarkup($"Start {directory.EscapeMarkup()}");
+        await TmdbMetadata.WriteTmdbXmlMetadataAsync(directory, files, overwrite, logMarkup, cancellationToken);
+        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, page, @lock, overwrite, useCache, logMarkup, cancellationToken);
     }
 
     internal static async Task<bool> DownloadImdbMetadataAsync(
         string imdbId, string metadataDirectory, string cacheDirectory, string[] metadataFiles, HashSet<string> cacheFiles,
-        IPlayWrightWrapper? playWrightWrapper, IPage page, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? log = null, CancellationToken cancellationToken = default)
+        IPlayWrightWrapper? playWrightWrapper, IPage page, Lock? @lock = null, bool overwrite = false, bool useCache = false, Action<string>? logMarkup = null, CancellationToken cancellationToken = default)
     {
-        log ??= Logger.WriteLine;
+        logMarkup ??= Logger.MarkupLine;
 
         long startingTimestamp = Stopwatch.GetTimestamp();
         if (metadataFiles.Select(PathHelper.GetFileNameWithoutExtension).SequenceEqual([NotExistingFlag], StringComparer.OrdinalIgnoreCase))
         {
             Debug.Assert(imdbId.EqualsOrdinal(NotExistingFlag));
-            log($"Skip {imdbId}.");
+            logMarkup($"Skip {imdbId}.");
             return false;
         }
 
@@ -360,7 +360,7 @@ internal static partial class Video
         string existingJsonFile = metadataFiles.SingleOrDefault(file => file.HasImdbId(imdbId), string.Empty);
         if (existingJsonFile.IsNotNullOrWhiteSpace() && !overwrite)
         {
-            log($"Skip {imdbId}.");
+            logMarkup($"Skip {imdbId}.");
             return false;
         }
 
@@ -465,16 +465,16 @@ internal static partial class Video
             useCache ? parentTriviaFile : string.Empty,
             useCache ? parentVersionsFile : string.Empty,
 
-            playWrightWrapper, page, cacheFiles, @lock, log, cancellationToken);
+            playWrightWrapper, page, cacheFiles, @lock, logMarkup, cancellationToken);
         Debug.Assert(imdbHtml.IsNotNullOrWhiteSpace());
         if (imdbMetadata.Regions.IsEmpty())
         {
-            log($"[yellow]!Location is missing for {imdbId}: {cacheDirectory.EscapeMarkup()}.[/]");
+            logMarkup($"[yellow]!Location is missing for {imdbId}: {cacheDirectory.EscapeMarkup()}.[/]");
         }
 
         if (!imdbId.EqualsIgnoreCase(imdbMetadata.ImdbId))
         {
-            log($"Redirected {imdbId} to {imdbMetadata.ImdbId}.");
+            logMarkup($"Redirected {imdbId} to {imdbMetadata.ImdbId}.");
             imdbFile = Path.Combine(cacheDirectory, $"{imdbMetadata.ImdbId}{ImdbCacheExtension}");
 
             advisoriesFile = Path.Combine(cacheDirectory, $"{imdbMetadata.ImdbId}{Delimiter}{Advisories}{ImdbCacheExtension}");
@@ -566,9 +566,9 @@ internal static partial class Video
             //files.ForEach(data =>
             //{
             //    isDownloaded = true;
-            //    log($"Downloaded {data.Url} to {data.File.EscapeMarkup()}.");
+            //    logMarkup($"Downloaded {data.Url} to {data.File.EscapeMarkup()}.");
             //    File.WriteAllText(data.File, data.Html);
-            //    log($"Saved to {data.File.EscapeMarkup()}.");
+            //    logMarkup($"Saved to {data.File.EscapeMarkup()}.");
             //});
 
             if (!existingJsonFile.EqualsIgnoreCase(newJsonFile))
@@ -578,12 +578,12 @@ internal static partial class Video
                     FileHelper.Recycle(existingJsonFile);
                 }
 
-                log($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
+                logMarkup($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
                 JsonHelper.SerializeToFile(imdbMetadata, newJsonFile, ref @lock, true);
             }
             else if (overwrite)
             {
-                log($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
+                logMarkup($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
                 JsonHelper.SerializeToFile(imdbMetadata, newJsonFile, ref @lock, true);
             }
         }
@@ -593,9 +593,9 @@ internal static partial class Video
             //    async data =>
             //    {
             //        isDownloaded = true;
-            //        log($"Downloaded {data.Url} to {data.File.EscapeMarkup()}.");
+            //        logMarkup($"Downloaded {data.Url} to {data.File.EscapeMarkup()}.");
             //        await File.WriteAllTextAsync(data.File, data.Html, cancellationToken);
-            //        log($"Saved to {data.File.EscapeMarkup()}.");
+            //        logMarkup($"Saved to {data.File.EscapeMarkup()}.");
             //    },
             //    cancellationToken);
 
@@ -606,18 +606,18 @@ internal static partial class Video
                     FileHelper.Recycle(existingJsonFile);
                 }
 
-                log($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
+                logMarkup($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
                 await JsonHelper.SerializeToFileAsync(imdbMetadata, newJsonFile, true, cancellationToken);
             }
             else if (overwrite)
             {
-                log($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
+                logMarkup($"Merged {imdbUrl}, {advisoriesUrl}, {companiesUrl}, {connectionsUrl}, {crazyCreditsUrl}, {creditsUrl}, {faqsUrl}, {goofsUrl}, {keywordsUrl}, {locationsUrl}, {quotesUrl}, {releasesUrl}, {sitesUrl}, {soundtracksUrl}, {taglinesUrl}, {triviaUrl}, {versionsUrl} to {newJsonFile.EscapeMarkup()}.");
                 await JsonHelper.SerializeToFileAsync(imdbMetadata, newJsonFile, true, cancellationToken);
             }
         }
 
         TimeSpan elapsed = Stopwatch.GetElapsedTime(startingTimestamp);
-        log($"[green]Elapsed {elapsed} to Save {newJsonFile.EscapeMarkup()}.[/]");
+        logMarkup($"[green]Elapsed {elapsed} to Save {newJsonFile.EscapeMarkup()}.[/]");
         return isDownloaded;
     }
 
@@ -667,7 +667,7 @@ internal static partial class Video
             .ToArray()
             .ForEach(video =>
             {
-                log($"Delete {video.file.EscapeMarkup()}.");
+                log($"Delete {video.file}.");
                 Debug.Assert(video.group.Value.Remove(video.file));
             });
 
@@ -988,7 +988,7 @@ internal static partial class Video
         await settings.WriteMetadataAllMoviesAsync(mergedMetadata, cancellationToken);
 
         log("Errors:");
-        errors.ForEach(error => log($"{error.Item1}{Environment.NewLine}{error.Item2.ToString().EscapeMarkup()}"));
+        errors.ForEach(error => log($"{error.Item1}{Environment.NewLine}{error.Item2.ToString()}"));
     }
 
     internal static async Task DownloadMissingTitlesFromDoubanAsync(ISettings settings, string directory, int level = DefaultDirectoryLevel, bool skipFormatted = false, bool isDryRun = false, Action<string>? log = null, CancellationToken cancellationToken = default)
@@ -1056,7 +1056,7 @@ internal static partial class Video
                         }
 
                         log($"""
-                            {movie.EscapeMarkup()}
+                            {movie}
                             {backupEnglishTitle}
                             {translatedTitle}
                             {doubanTitle}
@@ -1091,7 +1091,7 @@ internal static partial class Video
 
         noTranslation.ForEach(movie => log($"{movie.Title} ({movie.Year})"));
         log(string.Empty);
-        noTranslation.OrderBy(movie => movie.Directory).ForEach(movie => log($"{movie.ImdbId} {movie.Title} ({movie.Year}) - {movie.Directory.EscapeMarkup()}"));
+        noTranslation.OrderBy(movie => movie.Directory).ForEach(movie => log($"{movie.ImdbId} {movie.Title} ({movie.Year}) - {movie.Directory}"));
 
         if (Debugger.IsAttached)
         {
@@ -1273,7 +1273,7 @@ internal static partial class Video
                 }
 
                 FileHelper.Copy(metadata, videoMetadata, overwrite, true);
-                log(videoMetadata.EscapeMarkup());
+                log(videoMetadata);
             });
         });
     }
@@ -1339,7 +1339,7 @@ internal static partial class Video
             .ToArray();
         log($"{groups.Length} to sync.");
         groups
-            .Select(group => group.First().movie.EscapeMarkup())
+            .Select(group => group.First().movie)
             .Append(string.Empty)
             .ForEach(log);
 
@@ -1353,7 +1353,7 @@ internal static partial class Video
                 .ToArray()
                 .ForEach(movie =>
                 {
-                    log($"Sync {latest.movie.EscapeMarkup()} to {movie.movie.EscapeMarkup()}");
+                    log($"Sync {latest.movie} to {movie.movie}");
                     string[] files = Directory.GetFiles(movie.movie).Where(file => file.HasAnyExtension(ImdbMetadata.Extension, ImdbCacheExtension)).ToArray();
                     files.ForEach(FileHelper.Recycle);
                     latestFiles.ForEach(file => FileHelper.CopyToDirectory(file, movie.movie, false, true));

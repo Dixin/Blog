@@ -4,7 +4,6 @@ using Examples.Common;
 using Examples.IO;
 using Examples.Linq;
 using Examples.Text;
-using Spectre.Console;
 using Ude;
 
 internal static partial class Video
@@ -124,11 +123,11 @@ internal static partial class Video
                     }
 
                     await EncodingHelper.ConvertAsync(encoding, Utf8Encoding, result.File, null, Utf8Bom);
-                    log($"Charset: {result.Charset}, confidence: {result.Confidence}, file {result.File.EscapeMarkup()}");
+                    log($"Charset: {result.Charset}, confidence: {result.Confidence}, file {result.File}");
                 }
                 catch (Exception exception)
                 {
-                    log($"{result.File.EscapeMarkup()} {exception.ToString().EscapeMarkup()}");
+                    log($"{result.File} {exception.ToString()}");
                 }
             }, cancellationToken);
     }
@@ -547,7 +546,7 @@ internal static partial class Video
                             }
                             else
                             {
-                                log($"Language is too short as {postfix} for {subtitle.EscapeMarkup()}");
+                                log($"Language is too short as {postfix} for {subtitle}");
                                 return postfix;
                             }
                         }
@@ -577,7 +576,7 @@ internal static partial class Video
                                     return "eng";
                                 }
 
-                                log($"!Language cannot be detected from {postfix} for {subtitle.EscapeMarkup()}.");
+                                log($"!Language cannot be detected from {postfix} for {subtitle}.");
                             }
                         }
 
@@ -671,7 +670,7 @@ internal static partial class Video
                         (string Subtitle, string OriginalName, long Length) firstSubtitle = subtitleGroup.Subtitles.First();
                         string destinationFirstSubtitle = Path.Combine(movieGroup.Movie, $"{videoName}.srt");
                         string destinationSecondSubtitle = Path.Combine(movieGroup.Movie, $"{videoName}.eng.srt");
-                        log(firstSubtitle.Subtitle.EscapeMarkup());
+                        log(firstSubtitle.Subtitle);
                         if (!isDryRun)
                         {
                             if (File.Exists(destinationFirstSubtitle))
@@ -718,13 +717,13 @@ internal static partial class Video
                             }
                         }
 
-                        log(destinationFirstSubtitle.EscapeMarkup());
+                        log(destinationFirstSubtitle);
                         log(string.Empty);
 
                         if (subtitleGroup.Subtitles.Length > 1)
                         {
                             (string Subtitle, string OriginalName, long Length) secondSubtitle = subtitleGroup.Subtitles[1];
-                            log(secondSubtitle.Subtitle.EscapeMarkup());
+                            log(secondSubtitle.Subtitle);
                             if (!isDryRun)
                             {
                                 if (File.Exists(destinationSecondSubtitle))
@@ -751,7 +750,7 @@ internal static partial class Video
                                 }
                             }
 
-                            log(destinationSecondSubtitle.EscapeMarkup());
+                            log(destinationSecondSubtitle);
                             log(string.Empty);
                         }
 
@@ -760,14 +759,14 @@ internal static partial class Video
                             .Skip(2)
                             .ForEach(subtitle =>
                             {
-                                log(subtitle.Subtitle.EscapeMarkup());
+                                log(subtitle.Subtitle);
                                 string destinationSubtitle = Path.Combine(subtitleBackupDirectory, $"{videoName}{Delimiter}{subtitle.OriginalName}.srt");
                                 if (!isDryRun)
                                 {
                                     FileHelper.Move(subtitle.Subtitle, destinationSubtitle, false, true);
                                 }
 
-                                log(destinationSubtitle.EscapeMarkup());
+                                log(destinationSubtitle);
                                 log(string.Empty);
                             });
                     }
@@ -775,7 +774,7 @@ internal static partial class Video
                     {
                         (string Subtitle, string OriginalName, long Length) firstSubtitle = subtitleGroup.Subtitles.First();
                         string destinationFirstSubtitle = Path.Combine(movieGroup.Movie, $"{videoName}{Delimiter}{subtitleGroup.Language}.srt");
-                        log(firstSubtitle.Subtitle.EscapeMarkup());
+                        log(firstSubtitle.Subtitle);
                         if (!isDryRun)
                         {
                             if (File.Exists(destinationFirstSubtitle))
@@ -802,7 +801,7 @@ internal static partial class Video
                             }
                         }
 
-                        log(destinationFirstSubtitle.EscapeMarkup());
+                        log(destinationFirstSubtitle);
                         log(string.Empty);
 
                         subtitleGroup
@@ -810,14 +809,14 @@ internal static partial class Video
                             .Skip(1)
                             .ForEach(subtitle =>
                             {
-                                log(subtitle.Subtitle.EscapeMarkup());
+                                log(subtitle.Subtitle);
                                 string destinationSubtitle = Path.Combine(subtitleBackupDirectory, $"{videoName}{Delimiter}{subtitle.OriginalName}.srt");
                                 if (!isDryRun)
                                 {
                                     FileHelper.Move(subtitle.Subtitle, destinationSubtitle, false, true);
                                 }
 
-                                log(destinationSubtitle.EscapeMarkup());
+                                log(destinationSubtitle);
                                 log(string.Empty);
                             });
                     }
@@ -1053,7 +1052,7 @@ internal static partial class Video
                             if (Regex.IsMatch(suffix, @"^\.[a-z]{3}\-.+"))
                             {
                                 string newSuffix = suffix[..4];
-                                log(nonVideo.nonVideo.EscapeMarkup());
+                                log(nonVideo.nonVideo);
                                 string destination = PathHelper.ReplaceFileNameWithoutExtension(nonVideo.nonVideo, videoName + newSuffix);
                                 if (File.Exists(destination))
                                 {
@@ -1063,13 +1062,13 @@ internal static partial class Video
                                 if (File.Exists(nonVideo.nonVideo))
                                 {
                                     FileHelper.Move(nonVideo.nonVideo, destination);
-                                    log(destination.EscapeMarkup());
+                                    log(destination);
                                     log(string.Empty);
                                 }
                             }
                             else
                             {
-                                log("!" + nonVideo.nonVideo.EscapeMarkup());
+                                log("!" + nonVideo.nonVideo);
                                 log(string.Empty);
                             }
                         });

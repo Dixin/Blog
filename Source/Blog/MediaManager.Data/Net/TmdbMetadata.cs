@@ -4,7 +4,6 @@ using Examples.Common;
 using Examples.Linq;
 using Examples.IO;
 using MediaManager.IO;
-using Spectre.Console;
 
 internal static class TmdbMetadata
 {
@@ -124,7 +123,7 @@ internal static class TmdbMetadata
             existingXmlMetadataFiles.ForEach(FileHelper.Recycle);
         }
 
-        log(newPath.EscapeMarkup());
+        log(newPath);
         await File.WriteAllTextAsync(newPath, string.Empty, cancellationToken);
     }
 

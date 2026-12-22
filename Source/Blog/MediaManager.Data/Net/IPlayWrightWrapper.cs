@@ -1,6 +1,5 @@
 namespace MediaManager.Net;
 
-using Examples.Common;
 using Microsoft.Playwright;
 
 public interface IPlayWrightWrapper: IAsyncDisposable

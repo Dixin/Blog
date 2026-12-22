@@ -8,7 +8,6 @@ using Examples.Net;
 using MediaManager.IO;
 using Microsoft.Playwright;
 using Microsoft.Practices.EnterpriseLibrary.TransientFaultHandling;
-using Spectre.Console;
 
 internal static partial class Imdb
 {
@@ -75,7 +74,7 @@ internal static partial class Imdb
             retryingHandler: void (sender, arg) =>
             {
                 log($"Update retry count {arg.CurrentRetryCount}.");
-                log(arg.LastException.ToString().EscapeMarkup());
+                log(arg.LastException.ToString());
                 if (arg.LastException is HttpRequestException { StatusCode: HttpStatusCode.InternalServerError })
                 {
                     page = playWrightWrapper.RestartPageAsync(page, initialUrl: page.Url, cancellationToken: cancellationToken).Result;
@@ -191,7 +190,7 @@ internal static partial class Imdb
             retryingHandler: void (sender, arg) =>
             {
                 log($"Update retry count {arg.CurrentRetryCount}.");
-                log(arg.LastException.ToString().EscapeMarkup());
+                log(arg.LastException.ToString());
                 if (arg.LastException is HttpRequestException { StatusCode: HttpStatusCode.InternalServerError })
                 {
                     page = playWrightWrapper.RestartPageAsync(page, initialUrl: page.Url, cancellationToken: cancellationToken).Result;
@@ -1565,12 +1564,12 @@ internal static partial class Imdb
                         try
                         {
                             await Retry.FixedIntervalAsync(
-                                async () => await Video.DownloadImdbMetadataAsync(imdbId, settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, @lock, overwrite: false, useCache: true, log: log, token),
+                                async () => await Video.DownloadImdbMetadataAsync(imdbId, settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, @lock, overwrite: false, useCache: true, logMarkup: log, token),
                                 isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError }, cancellationToken: token);
                         }
                         catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.InternalServerError)
                         {
-                            log($"!!!{imdbId} {exception.ToString().EscapeMarkup()}");
+                            log($"!!!{imdbId} {exception.ToString()}");
                             imdbIdWithErrors.Add(imdbId);
                         }
                     }
@@ -1616,7 +1615,7 @@ internal static partial class Imdb
                 try
                 {
                     await Retry.FixedIntervalAsync(
-                        async () => await Video.DownloadImdbMetadataAsync(imdbId, metadataDirectory, cacheDirectory, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, log: log, cancellationToken: cancellationToken),
+                        async () => await Video.DownloadImdbMetadataAsync(imdbId, metadataDirectory, cacheDirectory, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, logMarkup: log, cancellationToken: cancellationToken),
                         isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError },
                         cancellationToken: cancellationToken);
                 }
@@ -1677,12 +1676,12 @@ internal static partial class Imdb
                         try
                         {
                             await Retry.FixedIntervalAsync(
-                                async () => await Video.DownloadImdbMetadataAsync(imdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles, cacheFiles, playWrightWrapper, page, @lock, overwrite: false, useCache: true, log: log, token),
+                                async () => await Video.DownloadImdbMetadataAsync(imdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles, cacheFiles, playWrightWrapper, page, @lock, overwrite: false, useCache: true, logMarkup: log, token),
                                 isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError }, cancellationToken: token);
                         }
                         catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.InternalServerError)
                         {
-                            log($"!!!{imdbId} {exception.ToString().EscapeMarkup()}");
+                            log($"!!!{imdbId} {exception.ToString()}");
                             imdbIdWithErrors.Add(imdbId);
                         }
                     }

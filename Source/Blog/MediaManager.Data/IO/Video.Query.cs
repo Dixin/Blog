@@ -63,7 +63,7 @@ internal static partial class Video
             }
 
             videoMetadata = task.Result;
-            log($"{videoMetadata.VideoWidth}x{videoMetadata.VideoHeight}, {videoMetadata.AudioBitRates.Length} audio, {file.EscapeMarkup()}");
+            log($"{videoMetadata.VideoWidth}x{videoMetadata.VideoHeight}, {videoMetadata.AudioBitRates.Length} audio, {file}");
             return true;
         }
         catch (Exception exception) when (exception.IsNotCritical())
@@ -187,10 +187,10 @@ internal static partial class Video
         string directory, int level = DefaultDirectoryLevel,
         bool overwrite = false, bool useCache = false, bool useBrowser = false,
         int? degreeOfParallelism = null, Func<int, Range>? getRange = null, Func<string, HashSet<string>, string>? resolveImdbIdConflict = null,
-        Action<string>? log = null, CancellationToken cancellationToken = default)
+        Action<string>? logMarkup = null, CancellationToken cancellationToken = default)
     {
         degreeOfParallelism ??= Imdb.MaxDegreeOfParallelism;
-        log ??= Logger.WriteLine;
+        logMarkup ??= Logger.MarkupLine;
 
         CancellationTokenSource cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         ConcurrentQueue<string> movies = new(EnumerateDirectories(directory, level));
@@ -208,13 +208,13 @@ internal static partial class Video
                 .ParallelForEachAsync(
                     async (webDriverIndex, index, token) =>
                     {
-                        IPage page = await playWrightWrapper.NewPageAsync();
+                        IPage page = await playWrightWrapper.NewPageAsync(cancellationToken: token);
                         while (movies.TryDequeue(out string? movie))
                         {
                             int movieIndex = totalCountToDownload - movies.Count;
-                            log($"[yellow]{movieIndex * 100 / totalCountToDownload}% - {movieIndex}/{totalCountToDownload}[/] - [green]{movie.EscapeMarkup()}[/]");
+                            logMarkup($"[yellow]{movieIndex * 100 / totalCountToDownload}% - {movieIndex}/{totalCountToDownload}[/] - [green]{movie.EscapeMarkup()}[/]");
                             if (!await Retry.FixedIntervalAsync(
-                                async () => await DownloadImdbMetadataAsync(movie, playWrightWrapper, page, @lock, overwrite, useCache, resolveImdbIdConflict, log, token),
+                                async () => await DownloadImdbMetadataAsync(movie, playWrightWrapper, page, @lock, overwrite, useCache, resolveImdbIdConflict, logMarkup, token),
                                 cancellationToken: token))
                             {
                                 Interlocked.Decrement(ref totalCountToDownload);
@@ -225,7 +225,7 @@ internal static partial class Video
                     cancellationToken),
             retryingHandler: (sender, args) =>
             {
-                log(args.LastException.ToString().EscapeMarkup());
+                logMarkup(args.LastException.ToString().EscapeMarkup());
                 //cancellationToken.ThrowIfCancellationRequested();
                 //cancellationTokenSource.Cancel();
                 //cancellationTokenSource.Dispose();
@@ -241,7 +241,7 @@ internal static partial class Video
         }
         catch (Exception exception) when (exception.IsNotCritical())
         {
-            log(exception.ToString());
+            logMarkup(exception.ToString());
         }
     }
 

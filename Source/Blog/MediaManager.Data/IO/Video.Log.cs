@@ -52,9 +52,9 @@ internal static partial class Video
         parallelFiles
             .Select((video, index) =>
             {
-                if (!TryReadVideoMetadata(video, out VideoMetadata? videoMetadata, log: message => log($"{index} {message.EscapeMarkup()}")))
+                if (!TryReadVideoMetadata(video, out VideoMetadata? videoMetadata, log: message => log($"{index} {message}")))
                 {
-                    log($"!Failed {video.EscapeMarkup()}");
+                    log($"!Failed {video}");
                 }
 
                 return (video, videoMetadata);
@@ -76,7 +76,7 @@ internal static partial class Video
             .OrderBy(result => result.Video)
             .ForEach(result =>
             {
-                log(result.Error.Message?.EscapeMarkup() ?? result.Video.EscapeMarkup());
+                log(result.Error.Message ?? result.Video);
                 result.Error.Action?.Invoke(result.Video);
             });
     }
@@ -264,7 +264,7 @@ internal static partial class Video
                 .Select(metadata => (metadata, Movie: PathHelper.GetFileName(PathHelper.GetDirectoryName(metadata))))
                 .OrderBy(metadata => metadata.Movie)
                 .ThenBy(metadata => metadata.metadata)
-                .Select(metadata => $"{metadata.Movie.EscapeMarkup()} - {metadata.metadata.EscapeMarkup()}")
+                .Select(metadata => $"{metadata.Movie} - {metadata.metadata}")
                 .Append(string.Empty)
                 .Prepend(group.Key)
                 .ForEach(log));
@@ -301,7 +301,7 @@ internal static partial class Video
             .ForEach(group => group
                 .OrderBy(metadata => metadata.Movie)
                 .ThenBy(metadata => metadata.Metadata)
-                .Select(metadata => $"{PathHelper.GetFileName(metadata.Movie).EscapeMarkup()} - {metadata.Metadata.EscapeMarkup()}")
+                .Select(metadata => $"{PathHelper.GetFileName(metadata.Movie)} - {metadata.Metadata}")
                 .Append(string.Empty)
                 .Prepend(group.Key)
                 .ForEach(log));
@@ -336,12 +336,12 @@ internal static partial class Video
 
                 if (Regex.IsMatch(trimmedMovie[..trimmedMovie.IndexOfOrdinal("[")], @"([\-]{2,}|[\`]{2,}|[\s]{2,}|[\.]{2,}|[\=]{2,})"))
                 {
-                    log($"!Multiple special characters: {movie.EscapeMarkup()}");
+                    log($"!Multiple special characters: {movie}");
                 }
 
                 if (!VideoDirectoryInfo.TryParse(trimmedMovie, out VideoDirectoryInfo? directoryInfo))
                 {
-                    log($"!Directory: {movie.EscapeMarkup()}");
+                    log($"!Directory: {movie}");
                     return;
                 }
 
@@ -364,7 +364,7 @@ internal static partial class Video
                        .Zip(afterYearMatches)
                        .All((matches) => matches.First.Success == matches.Second.Success && matches.First.Value == matches.Second.Value))
                 {
-                    log($"!Franchise number Mismatch: {movie.EscapeMarkup()}");
+                    log($"!Franchise number Mismatch: {movie}");
                 }
 
                 //if (beforeYearOriginal.IsNotNullOrWhiteSpace())
@@ -376,7 +376,7 @@ internal static partial class Video
                 //            .Zip(originalBeforeYearMatches)
                 //            .All((matches) => matches.First.Success == matches.Second.Success && matches.First.Value == matches.Second.Value))
                 //    {
-                //        log($"!Franchise number Mismatch: {movie.EscapeMarkup()}");
+                //        log($"!Franchise number Mismatch: {movie}");
                 //    }
                 //}
 
@@ -397,21 +397,21 @@ internal static partial class Video
 
                 if (Regex.IsMatch(trimmedMovie, "·[0-9]"))
                 {
-                    log($"!Special character ·: {trimmedMovie.EscapeMarkup()}");
+                    log($"!Special character ·: {trimmedMovie}");
                 }
 
-                DirectorySpecialCharacters.Where(trimmedMovie.Contains).ForEach(specialCharacter => log($"!Special character {specialCharacter}: {trimmedMovie.EscapeMarkup()}"));
+                DirectorySpecialCharacters.Where(trimmedMovie.Contains).ForEach(specialCharacter => log($"!Special character {specialCharacter}: {trimmedMovie}"));
                 translations
                     .Where(translated => Regex.IsMatch(translated.Split(InstallmentSeparator).First(), "[0-9]+"))
-                    .ForEach(translated => log($"!Translation has number {translated}: {movie.EscapeMarkup()}"));
+                    .ForEach(translated => log($"!Translation has number {translated}: {movie}"));
                 translations
                     .Where(translation => !string.IsNullOrEmpty(translation) && translation.All(character => character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' || char.IsPunctuation(character) || char.IsSeparator(character) || char.IsSymbol(character) || char.IsWhiteSpace(character)))
                     .Where(title => !TitlesWithNoTranslation.ContainsIgnoreCase(title))
-                    .ForEach(translated => log($"!Title not translated {translated}: {movie.EscapeMarkup()}"));
+                    .ForEach(translated => log($"!Title not translated {translated}: {movie}"));
 
                 titles
                     .Where(title => title.IsNotNullOrWhiteSpace() && (char.IsWhiteSpace(title.First()) || char.IsWhiteSpace(title.Last())))
-                    .ForEach(title => log($"!Title has white space {title}: {movie.EscapeMarkup()}"));
+                    .ForEach(title => log($"!Title has white space {title}: {movie}"));
 
                 //allPaths.Where(path => path.Length > 256).ForEach(path => log($"!Path too long: {path}"));
 
@@ -423,7 +423,7 @@ internal static partial class Video
 
                 if (!topFiles.Any(file => PathHelper.GetFileName(file).EqualsIgnoreCase(isTV ? TmdbMetadata.TVNfoFile : TmdbMetadata.MovieNfoFile)))
                 {
-                    log($"!Missing {(isTV ? TmdbMetadata.TVNfoFile : TmdbMetadata.MovieNfoFile)} in {movie.EscapeMarkup()}");
+                    log($"!Missing {(isTV ? TmdbMetadata.TVNfoFile : TmdbMetadata.MovieNfoFile)} in {movie}");
                 }
 
                 topFiles = topFiles.Where(file => !PathHelper.GetFileName(file).EqualsIgnoreCase(TmdbMetadata.MovieNfoFile)).ToArray();
@@ -435,24 +435,24 @@ internal static partial class Video
                 string? imdbYear = imdbMetadata?.Year;
                 if (imdbYear.IsNotNullOrWhiteSpace() && !directoryInfo.Year.EqualsOrdinal(imdbYear))
                 {
-                    log($"!Year should be {imdbYear}: {movie.EscapeMarkup()}");
+                    log($"!Year should be {imdbYear}: {movie}");
                 }
 
                 if (!directoryInfo.AggregateRating.EqualsOrdinal(imdbRating))
                 {
-                    log($"!Imdb rating {directoryInfo.AggregateRating} should be {imdbRating}: {movie.EscapeMarkup()}");
+                    log($"!Imdb rating {directoryInfo.AggregateRating} should be {imdbRating}: {movie}");
                 }
 
                 string imdbRatingCount = imdbMetadata?.FormattedAggregateRatingCount ?? NotExistingFlag;
                 if (!imdbRatingCount.EqualsOrdinal(directoryInfo.AggregateRatingCount))
                 {
-                    log($"!Imdb rating count {directoryInfo.AggregateRatingCount} should be {imdbRatingCount}: {movie.EscapeMarkup()}");
+                    log($"!Imdb rating count {directoryInfo.AggregateRatingCount} should be {imdbRatingCount}: {movie}");
                 }
 
                 string contentRating = imdbMetadata?.FormattedContentRating ?? NotExistingFlag;
                 if (!contentRating.EqualsOrdinal(directoryInfo.ContentRating))
                 {
-                    log($"!Content rating {directoryInfo.ContentRating} should be {contentRating}: {movie.EscapeMarkup()}");
+                    log($"!Content rating {directoryInfo.ContentRating} should be {contentRating}: {movie}");
                 }
 
                 string[] imdbFiles = topFiles.Where(IsImdbMetadata).ToArray();
@@ -460,7 +460,7 @@ internal static partial class Video
 
                 if (imdbFiles.Length != 1)
                 {
-                    log($"!Imdb files {imdbFiles.Length}: {movie.EscapeMarkup()}");
+                    log($"!Imdb files {imdbFiles.Length}: {movie}");
                 }
 
                 string[] topDirectories = Directory.GetDirectories(movie).Select(PathHelper.GetFileName).ToArray();
@@ -476,12 +476,12 @@ internal static partial class Video
                 {
                     topDirectories
                         .Where(topDirectory => !Featurettes.EqualsOrdinal(topDirectory) && !Regex.IsMatch(topDirectory, @"^Season [0-9]{2,4}(\..+)?"))
-                        .ForEach(topDirectory => log($"!Directory incorrect {topDirectory}: {movie.EscapeMarkup()}"));
+                        .ForEach(topDirectory => log($"!Directory incorrect {topDirectory}: {movie}"));
 
                     string metadataFile = Path.Combine(movie, TmdbMetadata.TVNfoFile);
                     if (!File.Exists(metadataFile))
                     {
-                        log($"!Metadata file missing {TmdbMetadata.TVNfoFile}: {movie.EscapeMarkup()}");
+                        log($"!Metadata file missing {TmdbMetadata.TVNfoFile}: {movie}");
                     }
 
                     XDocument xmlMetadata = XDocument.Load(Path.Combine(movie, metadataFile));
@@ -490,12 +490,12 @@ internal static partial class Video
                     {
                         if (metadataImdbId.IsNotNullOrWhiteSpace())
                         {
-                            log($"!Metadata https://www.imdb.com/title/{metadataImdbId}/ should have no imdb id: {metadataFile.EscapeMarkup()}");
+                            log($"!Metadata https://www.imdb.com/title/{metadataImdbId}/ should have no imdb id: {metadataFile}");
                         }
                     }
                     else if (!imdbMetadata.ImdbId.EqualsOrdinal(metadataImdbId))
                     {
-                        log($"!Metadata imdb id {metadataImdbId} should be {imdbMetadata.ImdbId}: {metadataFile.EscapeMarkup()}");
+                        log($"!Metadata imdb id {metadataImdbId} should be {imdbMetadata.ImdbId}: {metadataFile}");
                     }
 
                     string[] seasonPaths = Directory.GetDirectories(movie).Where(path => Regex.IsMatch(PathHelper.GetFileName(path), @"^Season [0-9]{2,4}(\..+)?")).ToArray();
@@ -516,7 +516,7 @@ internal static partial class Video
                         //string[] subtitles = topFiles.Where(IsSubtitle).ToArray();
                         //string[] metadataFiles = topFiles.Where(IsTmdbNfoMetadata).ToArray();
 
-                        Enumerable.Range(0, videos.Length).Where(index => allVideoFileInfos[index] is null).ForEach(index => log($"!Video name {videos[index]}: {movie.EscapeMarkup()}"));
+                        Enumerable.Range(0, videos.Length).Where(index => allVideoFileInfos[index] is null).ForEach(index => log($"!Video name {videos[index]}: {movie}"));
 
                         videoFileInfos.ForEach((video, index) =>
                         {
@@ -560,7 +560,7 @@ internal static partial class Video
 
                                 return true;
                             })
-                            .ForEach(file => log($"!File: {Path.Combine(season, file).EscapeMarkup()}"));
+                            .ForEach(file => log($"!File: {Path.Combine(season, file)}"));
                     });
 
                     return;
@@ -569,7 +569,7 @@ internal static partial class Video
                 switch (topDirectories.Length)
                 {
                     case > 1:
-                        log($"!Directory count: {topDirectories.Length}: {movie.EscapeMarkup()}");
+                        log($"!Directory count: {topDirectories.Length}: {movie}");
                         break;
                     case 1 when !Featurettes.EqualsOrdinal(topDirectories.Single()):
                         log($"!Directory incorrect: {topDirectories.Single()}");
@@ -585,11 +585,11 @@ internal static partial class Video
 
                 if (tmdbFiles.Length < 1)
                 {
-                    log($"!TMDB file is missing. {movie.EscapeMarkup()}");
+                    log($"!TMDB file is missing. {movie}");
                 }
                 else if (tmdbFiles.Length > 1)
                 {
-                    log($"!TMDB file has duplicate. {movie.EscapeMarkup()}");
+                    log($"!TMDB file has duplicate. {movie}");
                 }
                 else
                 {
@@ -603,44 +603,44 @@ internal static partial class Video
 
                 if (directoryInfo.Is2160P && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P2160))
                 {
-                    log($"!Not 2160: {movie.EscapeMarkup()}");
+                    log($"!Not 2160: {movie}");
                 }
 
                 if (!directoryInfo.Is2160P && videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P2160))
                 {
-                    log($"!2160: {movie.EscapeMarkup()}");
+                    log($"!2160: {movie}");
                 }
 
                 if (directoryInfo.Is1080P && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P1080))
                 {
-                    log($"!Not 1080: {movie.EscapeMarkup()}");
+                    log($"!Not 1080: {movie}");
                 }
 
                 if (!directoryInfo.Is1080P && videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P1080) && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P2160))
                 {
-                    log($"!1080: {movie.EscapeMarkup()}");
+                    log($"!1080: {movie}");
                 }
 
                 if (directoryInfo.Is720P && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P720))
                 {
-                    log($"!Not 720: {movie.EscapeMarkup()}");
+                    log($"!Not 720: {movie}");
                 }
 
                 if (!directoryInfo.Is720P && videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P720) && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P1080) && !videoFileInfos.Any(video => video.GetDefinitionType() is DefinitionType.P2160))
                 {
-                    log($"!720: {movie.EscapeMarkup()}");
+                    log($"!720: {movie}");
                 }
 
                 if (videos.Length < 1)
                 {
-                    log($"!No video: {movie.EscapeMarkup()}");
+                    log($"!No video: {movie}");
                 }
                 else if (videos.Length == 1 || videos.All(video => Regex.IsMatch(PathHelper.GetFileNameWithoutExtension(video), @"\.cd[0-9]+$")))
                 {
                     string[] allowedAttachments = Attachments.Concat(AdaptiveAttachments).ToArray();
                     otherFiles
                         .Where(file => !allowedAttachments.ContainsIgnoreCase(file))
-                        .ForEach(file => log($"!Attachment: {Path.Combine(movie, file).EscapeMarkup()}"));
+                        .ForEach(file => log($"!Attachment: {Path.Combine(movie, file)}"));
                 }
                 else
                 {
@@ -650,13 +650,13 @@ internal static partial class Video
                         .ToArray();
                     otherFiles
                         .Where(file => !allowedAttachments.ContainsIgnoreCase(file))
-                        .ForEach(file => log($"!Attachment: {Path.Combine(movie, file).EscapeMarkup()}"));
+                        .ForEach(file => log($"!Attachment: {Path.Combine(movie, file)}"));
                 }
 
                 string source = VideoDirectoryInfo.GetSource(videoFileInfos);
                 if (!source.EqualsOrdinal(directoryInfo.Source))
                 {
-                    log($"!Source {directoryInfo.Source} should be {source}: {movie.EscapeMarkup()}");
+                    log($"!Source {directoryInfo.Source} should be {source}: {movie}");
                 }
 
                 subtitles
@@ -670,20 +670,20 @@ internal static partial class Video
                             return subtitleLanguage.Equals(allowedLanguage) || subtitleLanguage.StartsWithOrdinal($"{allowedLanguage}-");
                         });
                     })))
-                    .ForEach(file => log($"!Subtitle: {Path.Combine(movie, file).EscapeMarkup()}"));
+                    .ForEach(file => log($"!Subtitle: {Path.Combine(movie, file)}"));
 
                 string[] allowedMetadataFiles = videos
                     .Select(video => $"{PathHelper.GetFileNameWithoutExtension(video)}{TmdbMetadata.NfoExtension}")
                     .ToArray();
                 metadataFiles
                     .Where(metadata => !allowedMetadataFiles.ContainsIgnoreCase(metadata))
-                    .ForEach(file => log($"!Metadata: {Path.Combine(movie, file).EscapeMarkup()}"));
+                    .ForEach(file => log($"!Metadata: {Path.Combine(movie, file)}"));
 
                 topFiles
                     .Except(imdbFiles)
                     .Except(cacheFiles)
                     .Where(file => Regex.IsMatch(file, @"\.(1080[^p]|720[^p])"))
-                    .ForEach(file => log($"Definition: {Path.Combine(movie, file).EscapeMarkup()}"));
+                    .ForEach(file => log($"Definition: {Path.Combine(movie, file)}"));
 
                 if (isLoadingVideo)
                 {
@@ -692,7 +692,7 @@ internal static partial class Video
 
                 if (metadataFiles.Length < 1)
                 {
-                    log($"!Metadata missing: {movie.EscapeMarkup()}");
+                    log($"!Metadata missing: {movie}");
                 }
 
                 metadataFiles.ForEach(metadataFile =>
@@ -703,7 +703,7 @@ internal static partial class Video
                     {
                         if (metadataImdbId.IsNotNullOrWhiteSpace())
                         {
-                            log($"!Metadata https://www.imdb.com/title/{metadataImdbId}/ should have no imdb id: {Path.Combine(movie, metadataFile).EscapeMarkup()}");
+                            log($"!Metadata https://www.imdb.com/title/{metadataImdbId}/ should have no imdb id: {Path.Combine(movie, metadataFile)}");
                         }
 
                         // if (metadataImdbRating.IsNotNullOrWhiteSpace())
@@ -715,7 +715,7 @@ internal static partial class Video
                     {
                         if (!imdbMetadata.ImdbId.EqualsOrdinal(metadataImdbId))
                         {
-                            log($"!Metadata imdb id {metadataImdbId} should be {imdbMetadata.ImdbId}: {Path.Combine(movie, metadataFile).EscapeMarkup()}");
+                            log($"!Metadata imdb id {metadataImdbId} should be {imdbMetadata.ImdbId}: {Path.Combine(movie, metadataFile)}");
                         }
                     }
                 });
@@ -802,7 +802,7 @@ internal static partial class Video
                             {
                                 return;
                             }
-                            log(movie.EscapeMarkup());
+                            log(movie);
                             log(preferredMetadata.Version.Key);
                             log($"magnet:?xt=urn:btih:{exactTopic}");
                         });
@@ -838,7 +838,7 @@ internal static partial class Video
                                 {
                                     return;
                                 }
-                                log(movie.EscapeMarkup());
+                                log(movie);
                                 log(preferredMetadata.Version.Key);
                                 log($"magnet:?xt=urn:btih:{exactTopic}");
                             });
@@ -927,7 +927,7 @@ internal static partial class Video
                             {
                                 return;
                             }
-                            log(movie.EscapeMarkup());
+                            log(movie);
                             log(preferredMetadata.Version.Key);
                             log($"magnet:?xt=urn:btih:{exactTopic}");
                         });
@@ -956,7 +956,7 @@ internal static partial class Video
                             {
                                 return;
                             }
-                            log(movie.EscapeMarkup());
+                            log(movie);
                             log(preferredMetadata.Version.Key);
                             log($"magnet:?xt=urn:btih:{exactTopic}");
                         });
@@ -2198,14 +2198,14 @@ internal static partial class Video
                     .ToDictionary(xml => PathHelper.GetFileNameWithoutExtension(xml.file), StringComparer.OrdinalIgnoreCase);
                 if (xmlDocuments.IsEmpty())
                 {
-                    log($"!XML is missing: {movie.Directory.EscapeMarkup()}");
+                    log($"!XML is missing: {movie.Directory}");
                     return;
                 }
 
                 VideoMovieFileInfo[] videos = VideoDirectoryInfo.GetMovies(movie.Directory).ToArray();
                 if (videos.IsEmpty())
                 {
-                    log($"!Video is missing: {movie.Directory.EscapeMarkup()}");
+                    log($"!Video is missing: {movie.Directory}");
                     return;
                 }
 
@@ -2214,7 +2214,7 @@ internal static partial class Video
                         .Order()
                         .SequenceEqual(videos.Where(video => video.Part is "" or ".cd1" or ".cd01").Select(video => PathHelper.GetFileNameWithoutExtension(video.Name)).Order()))
                 {
-                    log($"!Video is inconsistent with XML: {movie.Directory.EscapeMarkup()}");
+                    log($"!Video is inconsistent with XML: {movie.Directory}");
                     return;
                 }
 
@@ -2252,7 +2252,7 @@ internal static partial class Video
                             return;
                         }
 
-                        log($"-{xml.XmlImdbId} with title {x265Video.Name} is missing in x265 for '{xml.XmlTitle}': {movie.Directory.EscapeMarkup()}");
+                        log($"-{xml.XmlImdbId} with title {x265Video.Name} is missing in x265 for '{xml.XmlTitle}': {movie.Directory}");
                     });
                 }
 
@@ -2305,13 +2305,13 @@ internal static partial class Video
                             string[] remoteImdbIds = preferredTitles.SelectMany(preferredTitle => preferredTitlesToImdbIds[preferredTitle]).ToArray();
                             if (!remoteImdbIds.ContainsIgnoreCase(xml.XmlImdbId))
                             {
-                                log($"!XML IMDB id {xml.XmlImdbId} should be {string.Join("|", remoteImdbIds)} for '{xml.XmlTitle.EscapeMarkup()}': {xml.File.EscapeMarkup()}");
+                                log($"!XML IMDB id {xml.XmlImdbId} should be {string.Join("|", remoteImdbIds)} for '{xml.XmlTitle}': {xml.File}");
                             }
 
                             return;
                         }
 
-                        log($"-{xml.XmlImdbId} with title {preferredVideo.Name.EscapeMarkup()} is missing in preferred for '{xml.XmlTitle.EscapeMarkup()}': {movie.Directory.EscapeMarkup()}");
+                        log($"-{xml.XmlImdbId} with title {preferredVideo.Name} is missing in preferred for '{xml.XmlTitle}': {movie.Directory}");
                     });
                 }
 
@@ -2773,7 +2773,7 @@ internal static partial class Video
         }
 
         await using CloakWrapper playwrightWrapper = CloakWrapper.Create();
-        IPage page = await playwrightWrapper.NewPageAsync();
+        IPage page = await playwrightWrapper.NewPageAsync(cancellationToken: cancellationToken);
         await page.Locator("#pager_links").WaitForAsync(new LocatorWaitForOptions() { State = WaitForSelectorState.Visible });
 
         if (updateMetadata)
@@ -2784,7 +2784,7 @@ internal static partial class Video
                 try
                 {
                     await Retry.FixedIntervalAsync(
-                        async () => await DownloadImdbMetadataAsync(imdbMetadata.ImdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles.Values.ToArray(), cacheFiles, playwrightWrapper, page, overwrite: true, useCache: false, log: log, cancellationToken: cancellationToken),
+                        async () => await DownloadImdbMetadataAsync(imdbMetadata.ImdbId, settings.DirectoryMetadataAllTV, settings.DirectoryMetadataAllTVCache, metadataFiles.Values.ToArray(), cacheFiles, playwrightWrapper, page, overwrite: true, useCache: false, logMarkup: log, cancellationToken: cancellationToken),
                     isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError }, cancellationToken: cancellationToken);
                 }
                 catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.InternalServerError)
@@ -3249,9 +3249,9 @@ internal static partial class Video
         });
     }
 
-    internal static async Task<List<string>> PrintImdbFranchiseAsync(ISettings settings, string directory, int level = DefaultDirectoryLevel, Action<string>? log = null, CancellationToken cancellationToken = default)
+    internal static async Task<List<string>> PrintImdbFranchiseAsync(ISettings settings, string directory, int level = DefaultDirectoryLevel, Action<string>? logMarkup = null, CancellationToken cancellationToken = default)
     {
-        log ??= Logger.WriteLine;
+        logMarkup ??= Logger.MarkupLine;
 
         ILookup<string, (int Order, string Title, string Category, string Id, string MagnetUrl, string ImdbId, DateTime DateTime)> topMetadata = (await settings.LoadMetadataTopMediaAsync(cancellationToken))
             .Where(metadata => metadata.ImdbId.IsImdbId())
@@ -3281,13 +3281,13 @@ internal static partial class Video
                 if (imdbMetadata.Connections.TryGetValue("Followed by", out string[][]? followedBy)
                     && followedBy.Any())
                 {
-                    log(movie.EscapeMarkup());
-                    log("[yellow]Followed by:[/]");
+                    logMarkup(movie.EscapeMarkup());
+                    logMarkup("[yellow]Followed by:[/]");
                     followedBy.ForEach(array =>
                     {
                         array[0] = $"[green]{array[0].EscapeMarkup()}[/]";
                         string item = string.Join("|", array);
-                        log(item);
+                        logMarkup(item);
                         Match match = ImdbMetadata.ImdbIdSubstringRegex().Match(item);
                         if (!match.Success)
                         {
@@ -3299,48 +3299,48 @@ internal static partial class Video
                         if (libraryMetadataFiles.TryGetValue(imdbId, out List<string>? localMetadataFiles))
                         {
                             isFranchise = true;
-                            localMetadataFiles.ForEach(metadataFile => log($"[red]{PathHelper.GetDirectoryName(metadataFile).EscapeMarkup()}[/]"));
-                            log(string.Empty);
+                            localMetadataFiles.ForEach(metadataFile => logMarkup($"[red]{PathHelper.GetDirectoryName(metadataFile).EscapeMarkup()}[/]"));
+                            logMarkup(string.Empty);
                             directoriesToMove.AddRange(localMetadataFiles.Select(PathHelper.GetDirectoryName).Where(directory => !directory.ContainsIgnoreCase(@"\Delete") && Directory.Exists(directory)));
                             return;
                         }
 
                         if (libraryMetadata.TryGetValue(imdbId, out ConcurrentDictionary<string, VideoMetadata>? localMetadata))
                         {
-                            localMetadata.ForEach(metadata => log($"[red]{metadata.Key.EscapeMarkup()}[/]"));
-                            log(string.Empty);
+                            localMetadata.ForEach(metadata => logMarkup($"[red]{metadata.Key.EscapeMarkup()}[/]"));
+                            logMarkup(string.Empty);
                             return;
                         }
 
                         if (topMetadata.Contains(imdbId))
                         {
-                            topMetadata[imdbId].ForEach(metadata => log($"{metadata.Title.EscapeMarkup()}|[green]{metadata.MagnetUrl}[/]"));
+                            topMetadata[imdbId].ForEach(metadata => logMarkup($"{metadata.Title.EscapeMarkup()}|[green]{metadata.MagnetUrl}[/]"));
                         }
 
                         if (preferredMetadata.TryGetValue(imdbId, out List<PreferredMetadata>? preferredMetadataList))
                         {
                             preferredMetadataList
                                 .SelectMany(metadata => metadata.PreferredAvailabilities, (metadata, availability) => (metadata, availability))
-                                .ForEach(availability => log($"{availability.metadata.Title.EscapeMarkup()}|[yellow]{availability.availability.Key}[/]|[green]{availability.availability.Value}[/]"));
+                                .ForEach(availability => logMarkup($"{availability.metadata.Title.EscapeMarkup()}|[yellow]{availability.availability.Key}[/]|[green]{availability.availability.Value}[/]"));
                         }
 
-                        log(string.Empty);
+                        logMarkup(string.Empty);
                     });
 
-                    log(string.Empty);
+                    logMarkup(string.Empty);
                 }
 
                 if (imdbMetadata.Connections.TryGetValue("Follows", out string[][]? follows)
                     && follows.Any())
                 {
                     isFranchise = true;
-                    log(movie.EscapeMarkup());
-                    log("[yellow]Follows:[/]");
+                    logMarkup(movie.EscapeMarkup());
+                    logMarkup("[yellow]Follows:[/]");
                     follows.ForEach(array =>
                     {
                         array[0] = $"[green]{array[0].EscapeMarkup()}[/]";
                         string item = string.Join("|", array);
-                        log(item);
+                        logMarkup(item);
                         Match match = ImdbMetadata.ImdbIdSubstringRegex().Match(item);
                         if (!match.Success)
                         {
@@ -3352,34 +3352,34 @@ internal static partial class Video
                         if (libraryMetadataFiles.TryGetValue(imdbId, out List<string>? localMetadataFiles))
                         {
                             isFranchise = true;
-                            localMetadataFiles.ForEach(metadataFile => log($"[red]{PathHelper.GetDirectoryName(metadataFile).EscapeMarkup()}[/]"));
-                            log(string.Empty);
+                            localMetadataFiles.ForEach(metadataFile => logMarkup($"[red]{PathHelper.GetDirectoryName(metadataFile).EscapeMarkup()}[/]"));
+                            logMarkup(string.Empty);
                             directoriesToMove.AddRange(localMetadataFiles.Select(PathHelper.GetDirectoryName).Where(directory => !directory.ContainsIgnoreCase(@"\Delete") && Directory.Exists(directory)));
                             return;
                         }
 
                         if (libraryMetadata.TryGetValue(imdbId, out ConcurrentDictionary<string, VideoMetadata>? localMetadata))
                         {
-                            localMetadata.ForEach(metadata => log($"[red]{metadata.Key.EscapeMarkup()}[/]"));
-                            log(string.Empty);
+                            localMetadata.ForEach(metadata => logMarkup($"[red]{metadata.Key.EscapeMarkup()}[/]"));
+                            logMarkup(string.Empty);
                             return;
                         }
 
                         if (topMetadata.Contains(imdbId))
                         {
-                            topMetadata[imdbId].ForEach(metadata => log($"{metadata.Title.EscapeMarkup()}|[green]{metadata.MagnetUrl}[/]"));
+                            topMetadata[imdbId].ForEach(metadata => logMarkup($"{metadata.Title.EscapeMarkup()}|[green]{metadata.MagnetUrl}[/]"));
                         }
 
                         if (preferredMetadata.TryGetValue(imdbId, out List<PreferredMetadata>? preferredMetadataList))
                         {
                             preferredMetadataList
                                 .SelectMany(metadata => metadata.PreferredAvailabilities, (metadata, availability) => (metadata, availability))
-                                .ForEach(availability => log($"{availability.metadata.Title.EscapeMarkup()}|[yellow]{availability.availability.Key}[/]|[green]{availability.availability.Value}[/]"));
+                                .ForEach(availability => logMarkup($"{availability.metadata.Title.EscapeMarkup()}|[yellow]{availability.availability.Key}[/]|[green]{availability.availability.Value}[/]"));
                         }
 
-                        log(string.Empty);
+                        logMarkup(string.Empty);
                     });
-                    log(string.Empty);
+                    logMarkup(string.Empty);
                 }
 
                 if (isFranchise)
@@ -3392,8 +3392,8 @@ internal static partial class Video
                 //string destinationDirectory = Path.Combine(PathHelper.GetDirectoryName(movie), "@" + PathHelper.GetFileName(firstDirectory));
                 //directoriesToMove.ForEach(directory =>
                 //{
-                //    log($"Move from {directory.EscapeMarkup()}");
-                //    log($"Move to {DirectoryHelper.MoveToDirectory(directory, destinationDirectory).EscapeMarkup()}");
+                //    logMarkup($"Move from {directory.EscapeMarkup()}");
+                //    logMarkup($"Move to {DirectoryHelper.MoveToDirectory(directory, destinationDirectory).EscapeMarkup()}");
                 //});
             });
 
@@ -3414,7 +3414,7 @@ internal static partial class Video
             .ToArray();
         movies.ForEach(metadata =>
         {
-            log($"{metadata.ImdbId} {metadata.Title.EscapeMarkup()} {metadata.Year} {metadata.FormattedAggregateRating} {metadata.FormattedAggregateRatingCount} {metadata.FormattedContentRating}");
+            log($"{metadata.ImdbId} {metadata.Title} {metadata.Year} {metadata.FormattedAggregateRating} {metadata.FormattedAggregateRatingCount} {metadata.FormattedContentRating}");
 
             (int Order, string Title, string Category, string Id, string MagnetUrl, string ImdbId, DateTime DateTime) firstOrDefault = topMedia.FirstOrDefault(media => media.ImdbId.EqualsIgnoreCase(metadata.ImdbId) && media.Title.ContainsIgnoreCase("1080p") && (media.Title.EndsWithIgnoreCase("-RARBG") || media.Title.EndsWithIgnoreCase("-VXT")));
             if (firstOrDefault.ImdbId.IsNotNullOrWhiteSpace())
@@ -3426,7 +3426,7 @@ internal static partial class Video
             {
                 preferredMovies[metadata.ImdbId].ForEach(movie => movie.PreferredAvailabilities.ForEach(availability =>
                 {
-                    log($"[yellow]{movie.Title.EscapeMarkup()} {movie.Year} {availability.Key}[/]");
+                    log($"[yellow]{movie.Title} {movie.Year} {availability.Key}[/]");
                     log($"magnet:?xt=urn:btih:{availability.Value.Split("/", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Last()}");
                 }));
             }
@@ -3454,12 +3454,12 @@ internal static partial class Video
                 return (Video: video, Region: region, Languages: languages);
             })
             .Where(video => !video.Region.StartsWithIgnoreCase("Delete") && (!settings.Languages.TryGetValue(video.Region, out string[]? allowedLanguages) || allowedLanguages.Intersect(video.Languages, StringComparer.OrdinalIgnoreCase).IsEmpty()))
-            .ForEach(video => log(video.Video.EscapeMarkup()));
+            .ForEach(video => log(video.Video));
     }
     
-    internal static void PrintGraphicInfo(ISettings settings, string directory, Action<string>? log = null)
+    internal static void PrintGraphicInfo(ISettings settings, string directory, Action<string>? logMarkup = null)
     {
-        log ??= Logger.WriteLine;
+        logMarkup ??= Logger.MarkupLine;
 
         int index = 0;
         HashSet<string> keywords = settings.ImdbAllKeywords.ToHashSetOrdinalIgnoreCase();
@@ -3468,7 +3468,7 @@ internal static partial class Video
             .ToArray()
             .ForEach(movie =>
             {
-                //log($"{++index:00} {movie.EscapeMarkup()}");
+                //logMarkup($"{++index:00} {movie.EscapeMarkup()}");
                 //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"H:\Files\Library\Movies Temp 2", @"I:\Files\Library\Movies Mainstream 3.主流电影3"));
 
                 //return;
@@ -3477,7 +3477,7 @@ internal static partial class Video
                 string imdbId = PathHelper.GetFileNameWithoutExtension(json).Split(Delimiter).First();
                 if (!imdbId.IsImdbId())
                 {
-                    //log("-" + movie.EscapeMarkup());
+                    //logMarkup("-" + movie);
                     return;
                 }
 
@@ -3493,15 +3493,15 @@ internal static partial class Video
                     StringComparer.OrdinalIgnoreCase);
                 //if (advisories.ContainsKey("Moderate"))
                 {
-                    movieKeywords.ForEach(log);
-                    advisories.ForEach(pair => pair.Value.Select(advisory => "-" + advisory.EscapeMarkup()).Prepend($"[red]{pair.Key}[/]").ForEach(log));
-                    log($"{++index:00} [green]{movie.EscapeMarkup()}[/]");
-                    log("");
+                    movieKeywords.ForEach(logMarkup);
+                    advisories.ForEach(pair => pair.Value.Select(advisory => "-" + advisory.EscapeMarkup()).Prepend($"[red]{pair.Key}[/]").ForEach(logMarkup));
+                    logMarkup($"{++index:00} [green]{movie.EscapeMarkup()}[/]");
+                    logMarkup("");
                     //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"I:\Files\Library\Movies Mainstream 3.主流电影3", @"I:\Files\Library\Movies Mainstream 3.主流电影3.Moderate"));
                     return;
                 }
 
-                //log("!!!" + movie.EscapeMarkup());
+                //logMarkup("!!!" + movie.EscapeMarkup());
                 //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"H:\Files\Library\Movies Mainstream 3.主流电影3", @"H:\Files\Library\Movies Temp 2"));
             });
     }

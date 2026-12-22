@@ -102,7 +102,7 @@ internal static class Rare
                 try
                 {
                     await Retry.FixedIntervalAsync(
-                        async () => await Video.DownloadImdbMetadataAsync(imdbId.Value, settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, log: log, cancellationToken: cancellationToken),
+                        async () => await Video.DownloadImdbMetadataAsync(imdbId.Value, settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, logMarkup: log, cancellationToken: cancellationToken),
                         isTransient: exception => exception is not HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.InternalServerError }, cancellationToken: cancellationToken);
                 }
                 catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.InternalServerError)
@@ -111,7 +111,7 @@ internal static class Rare
                     if (imdbId.Value.StartsWithIgnoreCase("tt0"))
                     {
                         imdbId = imdbId with { Value = imdbId.Value.ReplaceIgnoreCase("tt0", "tt") };
-                        await Video.DownloadImdbMetadataAsync(imdbId.Value, @settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, log: log, cancellationToken: cancellationToken);
+                        await Video.DownloadImdbMetadataAsync(imdbId.Value, @settings.DirectoryMetadataAllMovies, settings.DirectoryMetadataAllMoviesCache, metadataFiles, cacheFiles, playWrightWrapper, page, overwrite: false, useCache: true, logMarkup: log, cancellationToken: cancellationToken);
                     }
                 }
 

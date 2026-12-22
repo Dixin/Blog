@@ -40,6 +40,7 @@ Trace.Listeners.Add(consoleTraceListener);
 Console.OutputEncoding = Encoding.UTF8; // Or Unicode.
 // FFmpeg.SetExecutablesPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin"));
 Action<string> log = Logger.WriteLine;
+Action<string> logMarkup = Logger.MarkupLine;
 
 DirectorySettings[][] mediaDrives = [
     [
@@ -2105,7 +2106,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //        if (directoryNames.Distinct(StringComparer.Ordinal).Count() != 1)
 //        {
 //            log(group.Key);
-//            directories.ForEach(d => log(d.EscapeMarkup()));
+//            directories.ForEach(d => log(d));
 //            log("");
 //        }
 //
@@ -2113,7 +2114,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //        if (categories.Distinct(StringComparer.Ordinal).Count() != 1)
 //        {
 //            log(group.Key);
-//            directories.ForEach(d => log($"[yellow]{d.EscapeMarkup()}[/]"));
+//            directories.ForEach(d => logMarkup($"[yellow]{d.EscapeMarkup()}[/]"));
 //            log("");
 //           }
 //    });
@@ -2127,18 +2128,18 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //    .ForEach(pair =>
 //    {
 //        log(pair.Key);
-//        pair.Value.Where(f => !f.ContainsIgnoreCase(@"\Delete")).ForEach(f => log(PathHelper.GetDirectoryName(f).EscapeMarkup()));
+//        pair.Value.Where(f => !f.ContainsIgnoreCase(@"\Delete")).ForEach(f => log(PathHelper.GetDirectoryName(f)));
 //        log("");
 //    });
 
 //List<string> franchiseMovies = await Video.PrintImdbFranchiseAsync(settings, @"I:\Files\Library\Movies Temp 3", 2);
 //franchiseMovies.ForEach(movie =>
 //{
-//    log(movie.EscapeMarkup());
+//    log(movie);
 //    string newMovie = movie.ReplaceIgnoreCase(@"Movies Mainstream 1.主流电影1", @"Movies Franchise 2.系列电影2")
 //        .ReplaceIgnoreCase(@"Movies Mainstream 2.主流电影2", @"Movies Franchise 2.系列电影2");
 //    DirectoryHelper.Move(movie, newMovie);
-//    log(newMovie.EscapeMarkup());
+//    log(newMovie);
 //    log("");
 //});
 //log($"Total: {franchiseMovies.Count}");
@@ -2176,7 +2177,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //            && /*!category.ContainsOrdinal(@"Chinese ") &&*/ !category.ContainsOrdinal(@"Korean Erotic.") && !category.ContainsOrdinal(@" Disability.") /*&& !category.ContainsOrdinal(@" Document.")*/;
 //    })
 //    .OrderByDescending(movie => movie.Item2.AggregateRating)
-//    .Do(movie => log(movie.movie.EscapeMarkup()))
+//    .Do(movie => log(movie.movie))
 //    .ToArray();
 
 //(string movie, VideoDirectoryInfo)[] lowRating = array
@@ -2188,7 +2189,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //            && /*!category.ContainsOrdinal(@"Chinese ") &&*/ !category.ContainsOrdinal(@"Korean Erotic.") && !category.ContainsOrdinal(@" Disability.") /*&& !category.ContainsOrdinal(@" Document.")*/;
 //    })
 //    .OrderByDescending(movie => movie.Item2.AggregateRating)
-//    .Do(movie => log(movie.movie.EscapeMarkup()))
+//    .Do(movie => log(movie.movie))
 //    .ToArray();
 
 //log($"Total: {array.Length}, unpopular {unpopular.Length}, low rating: {lowRating.Length}");
@@ -2196,9 +2197,9 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //lowRating.ForEach(movie =>
 //{
 //    string newMovie = movie.movie.ReplaceIgnoreCase(@"Movies Mainstream 1.主流电影1", DirectoryHelper.IsHidden(movie.movie) ? "Movies Mainstream 2.主流电影2" : "Movies Mainstream 3.主流电影3");
-//    log(movie.movie.EscapeMarkup());
+//    log(movie.movie);
 //    DirectoryHelper.Move(movie.movie, newMovie);
-//    log(newMovie.EscapeMarkup());
+//    log(newMovie);
 //    log("");
 //});
 //
@@ -2210,7 +2211,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //        return !DirectoryHelper.IsHidden(movie.movie);
 //    })
 //    .OrderByDescending(movie => movie.Item2.AggregateRating)
-//    .Do(movie => log(movie.movie.EscapeMarkup()))
+//    .Do(movie => log(movie.movie))
 //    .ToArray();
 //
 //log($"High rating: {highRating.Length}");
@@ -2218,14 +2219,14 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //highRating.ForEach(movie =>
 //{
 //    string newMovie = movie.movie.ReplaceIgnoreCase(@"Movies Mainstream 2.主流电影2", @"Movies Mainstream 3.主流电影3");
-//    log(movie.movie.EscapeMarkup());
+//    log(movie.movie);
 //    DirectoryHelper.Move(movie.movie, newMovie);
-//    log(newMovie.EscapeMarkup());
+//    log(newMovie);
 //    log("");
 //});
 //HashSet<string> missing = new(Video.EnumerateDirectories(@"\\box-d\E\Files\TV", 1)
 //    .Where(movie => Directory.EnumerateFiles(movie).Where(file => file.IsVideo()).IsEmpty())
-//    .Select(movie => PathHelper.GetFileName(movie.EscapeMarkup())), StringComparer.OrdinalIgnoreCase);
+//    .Select(movie => PathHelper.GetFileName(movie)), StringComparer.OrdinalIgnoreCase);
 //
 //(await settings.LoadMetadataTopMediaAsync(cancellationToken))
 //    .Where(media => missing.Contains(media.Title))
@@ -2321,9 +2322,9 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //movies.ForEach(movie =>
 //{
 //    string newMovie = movie.d.ReplaceIgnoreCase(@"Movies Mainstream 3.主流电影3", @"Movies Mainstream 1.主流电影1");
-//    log(movie.d.EscapeMarkup());
+//    log(movie.d);
 //    DirectoryHelper.Move(movie.d, newMovie);
-//    log(newMovie.EscapeMarkup());
+//    log(newMovie);
 //    log("");
 //});
 //log($"Total: {movies.Length}");
@@ -2333,7 +2334,7 @@ static void MoveSubtitles(string sourceDirectory, string destinationDirectory, b
 //    .Concat(Video.EnumerateDirectories(@"H:\Files\Library\Movies Mainstream 2.主流电影2", 2))
 //    .Concat(Video.EnumerateDirectories(@"I:\Files\Library\Movies Mainstream 3.主流电影3", 2))
 //    .Where(movie => PathHelper.GetFileName(movie).ContainsOrdinal("`"))
-//    .ForEach(movie => log(movie.EscapeMarkup()));
+//    .ForEach(movie => log(movie));
 //Video.EnumerateDirectories(@"N:\Files\Library", 3)
 //    .Where(movie => Directory.EnumerateFiles(movie).Where(file=>file.IsVideo()).IsEmpty())
 //    .ToArray()
