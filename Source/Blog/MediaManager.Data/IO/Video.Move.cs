@@ -48,13 +48,13 @@ internal static partial class Video
                     return;
                 }
 
-                log(directory);
+                log(directory.EscapeMarkup());
                 if (!isDryRun)
                 {
                     DirectoryHelper.Move(directory, newDirectory);
                 }
 
-                log(newDirectory);
+                log(newDirectory.EscapeMarkup());
             });
     }
 
