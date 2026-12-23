@@ -156,6 +156,8 @@ public interface ISettings
 
     string UrlSharedMovies { get; init; }
 
+    string UrlRareMovies { get; init; }
+
     string UrlTopTVX265 { get; init; }
 
     string UrlContrastTV { get; init; }

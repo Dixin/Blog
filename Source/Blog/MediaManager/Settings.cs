@@ -27,6 +27,7 @@ public partial record Settings(
     string UrlTopMoviesH264720P,
     string UrlPreferredMovies,
     string UrlSharedMovies,
+    string UrlRareMovies,
     string UrlTopTVX265,
     string UrlContrastTV,
 
@@ -156,7 +157,7 @@ public partial record Settings : ISettings
             .Split(Environment.NewLine, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(keyword => keyword.Trim().Trim(',').Trim('"').ToLowerInvariant().Replace("-", " "))
             .Select(keyword => keyword.StartsWithOrdinal(@"//""") ? (IsComment: true, Value: keyword[@"//""".Length..]) : (IsComment: false, Value: keyword))
-            .OrderBy(keyword => keyword.Value)
+            .OrderBy(keyword => keyword.Value, StringComparer.Ordinal)
             .DistinctBy(keyword => keyword.Value)
             .Select(keyword => keyword.IsComment ? $"""//"{keyword.Value}",""" : $"""
                 "{keyword.Value}",
@@ -314,7 +315,7 @@ public partial record Settings
                     Id: segments[^4],
                     MagnetUrl: segments[^3],
                     ImdbId: segments[^2],
-                    DateTime: DateTime.Parse(segments[^1]));
+                    DateTime: DateTime.Parse(segments[^1], CultureInfo.InvariantCulture));
             });
 
     public async Task<ContrastMetadata[]> LoadMetadataContrastTVAsync(CancellationToken cancellationToken) =>

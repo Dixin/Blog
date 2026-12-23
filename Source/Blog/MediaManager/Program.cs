@@ -544,7 +544,7 @@ DirectorySettings[][] metadataDrives = [
 //            .ReplaceIgnoreCase("-whole", "-cd").ReplaceIgnoreCase("-1080p", ""));
 //    });
 
-//await Entry.DownloadMetadataAsync(settings, "http://hotxshare.com", 1, 238, Path.Combine(settings.DirectoryLibrary, @"Movie.EntryMetadata.json"));
+//await Entry.DownloadMetadataAsync(settings, settings.UrlSharedMovies, 1, 238, Path.Combine(settings.DirectoryLibrary, @"Movie.EntryMetadata.json"));
 
 //await FfmpegHelper.EncodeAllAsync(
 //    @"", _ => VideoCropMode.AdaptiveCropWithoutLimit,
@@ -556,7 +556,7 @@ DirectorySettings[][] metadataDrives = [
 //Video.MoveAllSubtitles(@"", @"");
 
 //await Rare.PrintVersionsAsync(settings, log);
-//await Rare.DownloadMetadataAsync(settings, "https://rarelust.com/movies-index/");
+//await Rare.DownloadMetadataAsync(settings, settings.UrlRareMovies);
 
 //Drive115.DownloadOfflineTasks(
 //    settings.UrlDrive115,
