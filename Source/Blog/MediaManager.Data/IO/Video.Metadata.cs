@@ -288,8 +288,8 @@ internal static partial class Video
 
         Debug.Assert(imdbId.IsImdbId() || imdbId.EqualsOrdinal(NotExistingFlag));
         logMarkup($"Start {directory.EscapeMarkup()}");
-        await TmdbMetadata.WriteTmdbXmlMetadataAsync(directory, files, overwrite, logMarkup, cancellationToken);
-        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, page, @lock, overwrite, useCache, logMarkup, cancellationToken);
+        await TmdbMetadata.WriteTmdbXmlMetadataAsync(directory, files, overwrite, null, cancellationToken);
+        return await DownloadImdbMetadataAsync(imdbId, directory, directory, [jsonFile], files, playWrightWrapper, page, @lock, overwrite, useCache, null, cancellationToken);
     }
 
     internal static async Task<bool> DownloadImdbMetadataAsync(
