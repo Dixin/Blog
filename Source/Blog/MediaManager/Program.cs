@@ -443,8 +443,12 @@ DirectorySettings[][] metadataDrives = [
 //    (@"K:\Files\Library.Movies\Movies Controversial.非主流电影", 2),
 //    (@"K:\Files\Library.Movies\Movies Musical.音乐", 2));
 
-// await Video.PrintLibraryMovieVersions(settings, log, cancellationToken,
-//    @"G:\Files\Library", @"M:\Files\Library", @"I:\Files\Library", @"K:\Files\Library.Movies\Movies Controversial.非主流电影", @"K:\Files\Library.Movies\Movies Musical.音乐");
+//await Video.PrintLibraryMovieVersions(settings, log, cancellationToken,
+//   @"G:\Files\Library",
+//   @"M:\Files\Library",
+//   @"I:\Files\Library",
+//   @"K:\Files\Library.Movies\Movies Controversial.非主流电影",
+//   @"K:\Files\Library.Movies\Movies Musical.音乐");
 
 //await Video.PrintTVVersions(settings, log, cancellationTokenSource.Token,
 //    settings.TVControversial,
@@ -517,11 +521,7 @@ DirectorySettings[][] metadataDrives = [
 //    @"",
 //    rename: (f, t) =>
 //    {
-//        //t = t.Substring(0, 1).ToUpper() + t.Substring(1);
-//        //string postfix = PathHelper.GetFileNameWithoutExtension(f).EndsWithIgnoreCase($"{Video.VersionSeparator}{Video.TopEnglishKeyword}.2Audio") ? $"{Video.VersionSeparator}{Video.TopEnglishKeyword}.2Audio" : $"{Video.VersionSeparator}{Video.TopEnglishKeyword}";
-
 //        string postfix = $"{Video.VersionSeparator}{settings.KeywordContrast}";
-//        //Debug.Assert(!f.IsVideo() || PathHelper.GetFileNameWithoutExtension(f).EndsWithIgnoreCase(postfix));
 //        string name = PathHelper.GetFileNameWithoutExtension(f);
 //        Match match = Regex.Match(name, @"\.[2-9]Audio");
 //        if (match.Success)
@@ -532,12 +532,7 @@ DirectorySettings[][] metadataDrives = [
 //        return name.EndsWithOrdinal(postfix) || name.EndsWithOrdinal($"{postfix}-thumb") || Regex.IsMatch(name, $@"{postfix.Replace(".", @"\.").Replace("-", @"\-")}\.[a-z]{{3}}(&[a-z]{{3}})?(\-[0-9]{{1,2}}|\-[a-z]+)?$")
 //            ? PathHelper.ReplaceFileNameWithoutExtension(f, n => n.Replace(postfix, $"{postfix}.{t}"))
 //            : f;
-//        //return Regex.Replace(f, @"(S[0-9]{2}E[0-9]{2})", $"$1.{t}");
-//        //return f.Replace(".ffmpeg", $".ffmpeg.{t}");
-//        //return PathHelper.AddFilePostfix(f, t);
 //    },
-//    //rename: (f, t) => f.Replace($"{Video.VersionSeparator}{Video.TopEnglishKeyword}.2Audio", $"{Video.VersionSeparator}{Video.TopEnglishKeyword}.2Audio.{t}"),
-//    //rename: (f, t) => Regex.Replace(f, @"(\.S[0-9]{2}E[0-9]{2})", $"{"$1".ToUpperInvariant()}.{t}"),
 //    isDryRun: false);
 
 //Video.PrintVideosWithErrors(settings, settings.MovieTemp1, searchOption: SearchOption.AllDirectories);
@@ -548,10 +543,24 @@ DirectorySettings[][] metadataDrives = [
 //Video.CopyMovieMetadata(settings.MovieTemp3, 2, false);
 //await Video.PrintMovieImdbIdErrorsAsync(settings, true, log, cancellationToken, settings.MovieTemp1);
 //await Video.PrintMovieImdbIdErrorsAsync(settings, true, log, cancellationToken, settings.MovieTemp3);
-//await Parallel.ForEachAsync(
-//    [@"G:\Files\Library\", @"H:\Files\Library\", @"I:\Files\Library\", @"J:\Files\Library\", @"K:\Files\Library.Movies\", @"K:\Files\Library.TV\", @"K:\Files\Library\TV Mainstream Overflow.主流电视剧\", @"L:\Files\Library\"],
+//await Parallel.ForEachAsync<IEnumerable<string>>(
+//    [
+//        [@"G:\Files\Library\"],
+//        [@"M:\Files\Library\"],
+//        [@"I:\Files\Library\"],
+//        [@"J:\Files\Library\"],
+//        [
+//            @"K:\Files\Library.Movies\",
+//            @"K:\Files\Library.TV\",
+//            @"K:\Files\Library\TV Mainstream Overflow.主流电视剧\",
+//            @"K:\Files\Library\TV Tutorial.教程\"
+//        ],
+//        [@"L:\Files\Library\"]
+//    ],
 //    cancellationToken,
-//    async (drive, token) => await Video.ConvertToUtf8Async(drive, cancellationToken: token));
+//    async (drive, token) => await drive.ForEachAsync(
+//        async directory => await Video.ConvertToUtf8Async(directory, cancellationToken: token), 
+//        cancellationToken: token));
 //await Video.ConvertToUtf8Async(settings.MovieTemp1, false);
 //await Video.ConvertToUtf8Async(settings.MovieTemp3, false);
 //await Video.ConvertToUtf8Async(settings.TVTemp1, false);
@@ -567,10 +576,12 @@ DirectorySettings[][] metadataDrives = [
 //await Video.DownloadImdbMetadataAsync(settings.TVTemp1, 1, overwrite: false, useCache: true, useBrowser: true);
 //await Video.DownloadImdbMetadataAsync(settings.TVTemp2, 1, overwrite: false, useCache: true, useBrowser: true);
 //FfmpegHelper.MergeAllDubbedMovies(settings.MovieTemp1, isDryRun: true);
-//Video.PrintDuplicateImdbId(null, @"G:\Files\Library",
-//    @"H:\Files\Library",
+//Video.PrintDuplicateImdbId(null, 
+//    @"G:\Files\Library",
+//    @"M:\Files\Library",
 //    @"I:\Files\Library",
-//    @"K:\Files\Library.Movies\Movies Controversial.非主流电影");
+//    @"K:\Files\Library.Movies\Movies Controversial.非主流电影",
+//    @"K:\Files\Library.Movies\Movies Musical.音乐");
 //Video.BackupMetadata(settings.MovieTemp1);
 //Video.BackupMetadata(settings.MovieTemp3);
 //await Video.DownloadMissingTitlesFromDoubanAsync(settings, settings.MovieTemp1, skipFormatted: true);
@@ -581,22 +592,38 @@ DirectorySettings[][] metadataDrives = [
 //Video.RenameDirectoriesWithMetadata(settings, settings.MovieTemp3, isDryRun: false, skipRenamed: true);
 //Video.RenameDirectoriesWithMetadata(settings, settings.TVTemp1, 1, isDryRun: false, skipRenamed: true, isTV: true);
 //Video.RenameDirectoriesWithMetadata(settings, settings.TVTemp2, 1, isDryRun: false, skipRenamed: true, isTV: true);
-//Video.SyncImdbMetadata([(@"L:\Files\Library", 3), (@"K:\Files\Library.TV", 3), (@"K:\Files\Library\TV Mainstream Overflow.主流电视剧", 2)], log);
-//Video.SyncImdbMetadata([
-//    (@"G:\Files\Library", 3),
-//    (@"H:\Files\Library", 3),
-//    (@"I:\Files\Library", 3),
-//    (@"J:\Files\Library", 3),
-//    (@"K:\Files\Library.Movies", 3)
-//], log);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"G:\Files\Library\", 3, isDryRun: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"H:\Files\Library\", 3, isDryRun: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"I:\Files\Library\", 3, isDryRun: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"J:\Files\Library\", 3, isDryRun: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"K:\Files\Library.Movies\", 3, isDryRun: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"L:\Files\Library\", 3, isDryRun: true, isTV: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"K:\Files\Library.TV\", 3, isDryRun: true, isTV: true);
-//Video.RenameDirectoriesWithImdbMetadata(settings, @"K:\Files\TV Mainstream Overflow.主流电视剧\", 2, isDryRun: true, isTV: true);
+//Video.SyncImdbMetadata(
+//    [
+//        (@"L:\Files\Library", 3), 
+//        (@"K:\Files\Library.TV", 3), 
+//        (@"K:\Files\Library\TV Mainstream Overflow.主流电视剧", 2)
+//    ], 
+//    log);
+//Video.SyncImdbMetadata(
+//    [
+//        (@"G:\Files\Library", 3),
+//        (@"M:\Files\Library", 3),
+//        (@"I:\Files\Library", 3),
+//        (@"J:\Files\Library", 3),
+//        (@"K:\Files\Library.Movies", 3)
+//    ], 
+//    log);
+//Parallel.ForEach<DirectorySettings[]>(
+//    [
+//        [(@"G:\Files\Library\", 3)],
+//        [(@"H:\Files\Library\", 3)],
+//        [(@"I:\Files\Library\", 3)],
+//        [(@"J:\Files\Library\", 3)],
+//        [
+//            (@"K:\Files\Library.Movies\", 3),
+//            (@"K:\Files\Library.TV\", 3),
+//            (@"K:\Files\TV Mainstream Overflow.主流电视剧\", 2),
+//            (@"K:\Files\Library\TV Tutorial.教程", 2)
+//        ],
+//        [(@"L:\Files\Library\", 3)]
+//    ],
+//    drive => drive.ForEach(directory =>
+//        Video.RenameDirectoriesWithImdbMetadata(settings, directory.Directory, directory.Level, isDryRun: true)));
 //Video.RenameDirectoriesWithImdbMetadata(settings, settings.MovieTemp1);
 //Video.RenameDirectoriesWithImdbMetadata(settings, settings.MovieTemp3);
 //Video.RenameDirectoriesWithImdbMetadata(settings, settings.TVTemp1, 1, isDryRun: false, isTV: true);
@@ -612,22 +639,29 @@ DirectorySettings[][] metadataDrives = [
 //Video.PrintDirectoriesWithErrors(settings, settings.TVTemp2, 1, isTV: true);
 //Video.RenameDirectoriesWithDigits(settings.MovieTemp1);
 //Video.RenameDirectoriesWithDigits(settings.MovieTemp3);
-//Video.RenameDirectoriesWithAdditionalMetadata(settings, @"K:\Files\Library\1TV Encode");
-//Video.RenameDirectoriesWithoutAdditionalMetadata(@"K:\Files\Library\1TV Encode");
+//Video.RenameDirectoriesWithAdditionalMetadata(settings, settings.MovieTemp3);
+//Video.RenameDirectoriesWithoutAdditionalMetadata(settings.MovieTemp3);
 //Video.RenameDirectoriesWithGraphicMetadata(settings.MovieTemp42);
 //Video.MoveDirectoriesByRegions(settings, settings.MovieTemp3, 2, isDryRun: false);
 //Video.RenameDirectoriesWithoutAdditionalMetadata(settings.MovieTemp42);
-//Video.RenameDirectoriesWithDigits(@"G:\Files\Library\", 3);
-//Video.RenameDirectoriesWithDigits(@"H:\Files\Library\", 3);
-//Video.RenameDirectoriesWithDigits(@"I:\Files\Library\", 3);
-//Video.PrintDirectoriesWithErrors(settings, @"G:\Files\Library\", 3);
-//Video.PrintDirectoriesWithErrors(settings, @"H:\Files\Library\", 3);
-//Video.PrintDirectoriesWithErrors(settings, @"I:\Files\Library\", 3);
-//Video.PrintDirectoriesWithErrors(settings, @"J:\Files\Library\", 3);
+//Parallel.ForEach<DirectorySettings>(
+//    [
+//        (@"G:\Files\Library", 3),
+//        (@"M:\Files\Library", 3),
+//        (@"I:\Files\Library", 3),
+//        (@"J:\Files\Library", 3),
+//        (@"K:\Files\Library.Movies", 3)
+//    ],
+//    directory => Video.RenameDirectoriesWithDigits(directory.Directory, directory.Level));
+//Video.PrintDirectoriesWithErrors(settings, @"G:\Files\Library", 3);
+//Video.PrintDirectoriesWithErrors(settings, @"M:\Files\Library", 3);
+//Video.PrintDirectoriesWithErrors(settings, @"I:\Files\Library", 3);
+//Video.PrintDirectoriesWithErrors(settings, @"J:\Files\Library", 3);
 //Video.PrintDirectoriesWithErrors(settings, @"K:\Files\Library.Movies", 3);
 //Video.PrintDirectoriesWithErrors(settings, @"L:\Files\Library", 3, isTV: true);
 //Video.PrintDirectoriesWithErrors(settings, @"K:\Files\Library.TV", 3, isTV: true);
-//Video.PrintDirectoriesWithErrors(settings, @"K:\Files\TV Mainstream Overflow.主流电视剧\", 2, isTV: true);
+//Video.PrintDirectoriesWithErrors(settings, @"K:\Files\TV Mainstream Overflow.主流电视剧", 2, isTV: true);
+//Video.PrintDirectoriesWithErrors(settings, @"K:\Files\Library\TV Tutorial.教程", 2, isTV: true);
 
 //Video.EnumerateDirectories(@"L:\Files\Library\TV Mainstream.主流电视剧")
 //    .GroupBy(d => PathHelper.GetFileName(d)
