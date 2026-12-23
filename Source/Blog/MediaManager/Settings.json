@@ -129,50 +129,78 @@
         "Directory": "D:\\Files\\Library\\Movies Temp 3",
         "Level": 2
     },
-    "MovieTemp4KHdr1": {
-        "Directory": "D:\\Files\\Library\\Movies 4K HDR Temp 1",
+    "MovieTemp4": {
+        "Directory": "D:\\Files\\Library\\Movies Temp 4",
         "Level": 2
     },
-    "MovieTemp4KHdr2": {
-        "Directory": "D:\\Files\\Library\\Movies 4K HDR Temp 2",
+    "MovieTemp5": {
+        "Directory": "D:\\Files\\Library\\Movies Temp 5",
         "Level": 2
+    },
+    "MovieLibrary1": {
+        "Directory": "G:\\Files\\Library",
+        "Level": 3
+    },
+    "MovieLibrary2": {
+        "Directory": "M:\\Files\\Library",
+        "Level": 3
+    },
+    "MovieLibrary3": {
+        "Directory": "I:\\Files\\Library",
+        "Level": 3
+    },
+    "MovieLibrary4": {
+        "Directory": "J:\\Files\\Library",
+        "Level": 3
+    },
+    "MovieLibrary5": {
+        "Directory": "K:\\Files\\Library.Movies",
+        "Level": 3
     },
 
     "TV4KHdr": {
         "Directory": "D:\\Files\\Library\\TV 4K HDR.高动态范围电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVControversial": {
         "Directory": "D:\\Files\\Library\\TV Controversial.非主流电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVDocumentary": {
         "Directory": "D:\\Files\\Library\\TV Documentary.记录电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVMainstream": {
         "Directory": "D:\\Files\\Library\\TV Mainstream.主流电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVMainstreamChinese": {
         "Directory": "D:\\Files\\Library\\TV Mainstream Chinese.主流电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVMainstreamOverflow": {
         "Directory": "D:\\Files\\Library\\TV Mainstream Overflow.主流电视剧",
-        "Level": 1
+        "Level": 2
     },
     "TVTutorial": {
         "Directory": "D:\\Files\\Library\\TV Tutorial.教程",
-        "Level": 1
+        "Level": 2
     },
     "TVTemp1": {
         "Directory": "D:\\Files\\Library\\TV Temp 1",
-        "Level": 1
+        "Level": 2
     },
     "TVTemp2": {
         "Directory": "D:\\Files\\Library\\TV Temp 2",
-        "Level": 1
+        "Level": 2
+    },
+    "TVLibrary1": {
+        "Directory": "L:\\Files\\Library",
+        "Level": 3
+    },
+    "TVLibrary2": {
+        "Directory": "K:\\Files\\Library.TV",
+        "Level": 3
     },
 
     "MovieRegions": {

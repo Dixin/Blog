@@ -58,9 +58,19 @@ public interface ISettings
 
     DirectorySettings MovieTemp3 { get; init; }
 
-    DirectorySettings MovieTemp4KHdr1 { get; init; }
+    DirectorySettings MovieTemp4 { get; init; }
 
-    DirectorySettings MovieTemp4KHdr2 { get; init; }
+    DirectorySettings MovieTemp5 { get; init; }
+
+    DirectorySettings MovieLibrary1 { get; init; }
+
+    DirectorySettings MovieLibrary2 { get; init; }
+
+    DirectorySettings MovieLibrary3 { get; init; }
+
+    DirectorySettings MovieLibrary4 { get; init; }
+
+    DirectorySettings MovieLibrary5 { get; init; }
 
     DirectorySettings TV4KHdr { get; init; }
 
@@ -79,6 +89,10 @@ public interface ISettings
     DirectorySettings TVTemp1 { get; init; }
 
     DirectorySettings TVTemp2 { get; init; }
+
+    DirectorySettings TVLibrary1 { get; init; }
+
+    DirectorySettings TVLibrary2 { get; init; }
 
     string DirectoryMetadataAllMovies { get; init; }
 

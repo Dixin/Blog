@@ -98,9 +98,19 @@ public partial record Settings(
 
     public DirectorySettings MovieTemp3 { get; init; }
 
-    public DirectorySettings MovieTemp4KHdr1 { get; init; }
+    public DirectorySettings MovieTemp4 { get; init; }
 
-    public DirectorySettings MovieTemp4KHdr2 { get; init; }
+    public DirectorySettings MovieTemp5 { get; init; }
+
+    public DirectorySettings MovieLibrary1 { get; init; }
+
+    public DirectorySettings MovieLibrary2 { get; init; }
+
+    public DirectorySettings MovieLibrary3 { get; init; }
+
+    public DirectorySettings MovieLibrary4 { get; init; }
+
+    public DirectorySettings MovieLibrary5 { get; init; }
 
     public DirectorySettings TV4KHdr { get; init; }
 
@@ -119,6 +129,10 @@ public partial record Settings(
     public DirectorySettings TVTemp1 { get; init; }
 
     public DirectorySettings TVTemp2 { get; init; }
+
+    public DirectorySettings TVLibrary1 { get; init; }
+
+    public DirectorySettings TVLibrary2 { get; init; }
 
     public Dictionary<string, string[]> MovieRegions { get; init; } = new();
 
