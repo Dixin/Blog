@@ -602,10 +602,17 @@ DirectorySettings[][] metadataDrives = [
 //    sample: true, 
 //    cancellationToken: cancellationTokenSource.Token);
 
-//await FfmpegHelper.ExtractAllAsync(settings, @"Remote", isTV: true, skipParsing: true, outputVideos: [input => PathHelper.ReplaceExtension(input, ".mp4")
-//    .ReplaceIgnoreCase(@"Remote", @"Local")]);
-//await FfmpegHelper.ExtractAllAsync(settings, @"Remote", isTV: false, outputVideos: [input => PathHelper.ReplaceExtension(input, ".mp4")
-//    .ReplaceIgnoreCase(@"Remote",@"Local")]);
+//await FfmpegHelper.ExtractAllAsync(
+//    settings,
+//    @"Remote",
+//    isTV: true,
+//    skipParsing: false,
+//    outputVideos: [input => PathHelper.ReplaceExtension(input, ".mp4").ReplaceIgnoreCase(@"Remote", @"Local")]);
+//await FfmpegHelper.ExtractAllAsync(
+//    settings,
+//    @"Remote",
+//    isTV: false,
+//    outputVideos: [input => PathHelper.ReplaceExtension(input, ".mp4").ReplaceIgnoreCase(@"Remote", @"Local")]);
 
 //Video.FormatSubtitleSuffix(@"", 1);
 
