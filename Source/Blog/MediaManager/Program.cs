@@ -547,10 +547,16 @@ DirectorySettings[][] metadataDrives = [
 //await Entry.DownloadMetadataAsync(settings, settings.UrlSharedMovies, 1, 238, Path.Combine(settings.DirectoryLibrary, @"Movie.EntryMetadata.json"));
 
 //await FfmpegHelper.EncodeAllAsync(
-//    @"", _ => VideoCropMode.AdaptiveCropWithoutLimit,
-//    getOutput: f => f.Replace(@"", @"Encoded")
-//        .Replace(".mkv", ".mp4"),
-//    maxDegreeOfParallelism: 2, cancellationToken: cancellationTokenSource.Token);
+//    @"",
+//    video => video switch
+//    {
+//        _ when video.ContainsIgnoreCase(@"\Crop\") => VideoCropMode.AdaptiveCropWithoutLimit,
+//        _ when video.ContainsIgnoreCase(@"\NoCrop\") => VideoCropMode.NoCrop,
+//        _ => throw new NotSupportedException($"Unsupported video crop mode for file: {video}")
+//    },
+//    getOutput: f => f.Replace(@"", @"Encoded").Replace(".mkv", ".mp4"),
+//    maxDegreeOfParallelism: 2,
+//    cancellationToken: cancellationToken);
 
 //Video.PrintMoviesWithoutSubtitle(@"", 2, null, "eng");
 //Video.MoveAllSubtitles(@"", @"");
