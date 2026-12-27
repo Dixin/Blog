@@ -1227,6 +1227,8 @@ internal static partial class Video
 
         string[] directories = EnumerateDirectories(directory, level).ToArray();
         directories.Where(DirectoryHelper.IsHidden).Prepend("Hidden backup").Append(string.Empty).ForEach(movie => log(movie));
+        string[] imdbKeywords = settings.ImdbKeywords.Except(settings.ImdbCoreKeywords).ToArray();
+        string[] allImdbKeywords = settings.ImdbAllKeywords.Except(settings.ImdbKeywords).ToArray();
         directories
             .ForEach(movie =>
             {
@@ -1235,23 +1237,32 @@ internal static partial class Video
                     return;
                 }
 
-                string name = PathHelper.GetFileName(movie);
-                int index = name.LastIndexOfOrdinal(AdditionalMetadataSeparator);
-                if (index >= 0)
-                {
-                    name = name[..index];
-                }
+                string name = PathHelper
+                    .GetFileName(movie)
+                    .Split(AdditionalMetadataSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Single(segment => VideoDirectoryInfo.TryParse(segment, out _));
+                string[] severities = metadata
+                    .Advisories
+                    .Where(advisory => advisory.Key.ContainsIgnoreCase("sex"))
+                    .SelectMany(advisory => advisory.Value)
+                    .Select(advisory => advisory.Key)
+                    .Where(advisory => !advisory.EqualsIgnoreCase("Be the first to evaluate this category"))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Order(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                string[] keywords = settings
+                    .ImdbCoreKeywords
+                    .Intersect(metadata.MergedKeywords)
+                    .Order(StringComparer.OrdinalIgnoreCase)
+                    .Concat(imdbKeywords.Intersect(metadata.MergedKeywords).Order(StringComparer.OrdinalIgnoreCase))
+                    .Concat(allImdbKeywords.Intersect(metadata.MergedKeywords).Order(StringComparer.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Take(6)
+                    .ToArray();
 
-                string severity = string.Join(
-                    VersionSeparator,
-                    metadata.
-                        Advisories
-                        .Where(advisory => advisory.Key.ContainsIgnoreCase("sex"))
-                        .SelectMany(advisory => advisory.Value)
-                        .Select(advisory => advisory.Key));
-                string keywords = string.Join(VersionSeparator, settings.ImdbCoreKeywords.Intersect(metadata.MergedKeywords).Take(3));
                 log(movie);
-                string newMovie = PathHelper.ReplaceDirectoryName(movie, $"{name}{AdditionalMetadataSeparator}{severity}{Delimiter}{keywords}");
+                Debug.Assert(!name.ContainsIgnoreCase(AdditionalMetadataSeparator));
+                string newMovie = PathHelper.ReplaceDirectoryName(movie, $"{string.Join(VersionSeparator, severities)}{Delimiter}{string.Join(VersionSeparator, keywords)}{AdditionalMetadataSeparator}{name}");
                 if (!isDryRun)
                 {
                     DirectoryHelper.Move(movie, newMovie);

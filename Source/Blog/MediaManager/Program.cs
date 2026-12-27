@@ -478,7 +478,7 @@ DirectorySettings[][] metadataDrives = [
 //Video.RenameDirectoriesWithDigits(settings.MovieTemp3);
 //Video.RenameDirectoriesWithAdditionalMetadata(settings, settings.MovieTemp3);
 //Video.RenameDirectoriesWithoutAdditionalMetadata(settings.MovieTemp3);
-//Video.RenameDirectoriesWithGraphicMetadata(settings.MovieTemp3);
+//Video.RenameDirectoriesWithGraphicMetadata(settings, settings.MovieTemp3);
 //Video.MoveDirectoriesByRegions(settings, settings.MovieTemp3, 2, isDryRun: false);
 //Video.RenameDirectoriesWithoutAdditionalMetadata(settings.MovieTemp3);
 //Parallel.ForEach<DirectorySettings>(

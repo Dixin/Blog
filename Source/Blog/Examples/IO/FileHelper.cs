@@ -447,4 +447,12 @@ public static class FileHelper
 
     public static async Task<bool> TextEndsWithIgnoreCaseAsync(string file, string value, Encoding? filEncoding = null, CancellationToken cancellationToken = default) =>
         await TextEndsWithAsync(file, value, StringComparison.OrdinalIgnoreCase, filEncoding, cancellationToken);
+
+    public static bool IsHidden(string file) => File.GetAttributes(file).HasFlag(FileAttributes.Hidden);
+
+    internal static void SetHidden(string file, bool isHidden)
+    {
+        FileAttributes attributes = File.GetAttributes(file);
+        File.SetAttributes(file, isHidden ? attributes | FileAttributes.Hidden : attributes & ~FileAttributes.Hidden);
+    }
 }

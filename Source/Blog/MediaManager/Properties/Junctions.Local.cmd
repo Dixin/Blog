@@ -12,6 +12,8 @@ mklink /J "D:\Files\Library\Movies Franchise.系列电影" "G:\Files\Library\Mov
 mklink /J "D:\Files\Library\Movies Mainstream 1.主流电影1" "G:\Files\Library\Movies Mainstream 1.主流电影1"
 mklink /J "D:\Files\Library\Movies Mainstream 2.主流电影2" "M:\Files\Library\Movies Mainstream 2.主流电影2"
 mklink /J "D:\Files\Library\Movies Mainstream 3.主流电影3" "I:\Files\Library\Movies Mainstream 3.主流电影3"
+mklink /J "D:\Files\Library\Movies Mainstream 4.主流电影4" "I:\Files\Library\Movies Mainstream 4.主流电影4"
+mklink /J "D:\Files\Library\Movies Mainstream 5.主流电影5" "I:\Files\Library\Movies Mainstream 5.主流电影5"
 mklink /J "D:\Files\Library\Movies Musical.音乐" "K:\Files\Library.Movies\Movies Musical.音乐"
 mklink /J "D:\Files\Library\Movies Remux.电影原盘" "K:\Files\Library.Movies\Movies Remux.电影原盘"
 mklink /J "D:\Files\Library\Movies Temp 1" "G:\Files\Library\Movies Temp 1"
