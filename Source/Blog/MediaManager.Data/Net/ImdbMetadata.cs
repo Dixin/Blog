@@ -388,6 +388,18 @@ public partial record ImdbMetadata(
         return false;
     }
 
+    internal static bool TryLoad(string? path, [NotNullWhen(true)] out ImdbGraphicMetadata? imdbGraphicMetadata)
+    {
+        if (TryRead(path, out string? file) && !PathHelper.GetFileNameWithoutExtension(file).EqualsOrdinal(Video.NotExistingFlag))
+        {
+            imdbGraphicMetadata = JsonHelper.DeserializeFromFile<ImdbGraphicMetadata>(file);
+            return true;
+        }
+
+        imdbGraphicMetadata = null;
+        return false;
+    }
+
     internal string GetFilePath(string directory)
     {
         string name = string.Join(

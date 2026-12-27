@@ -1221,28 +1221,7 @@ internal static partial class Video
             });
     }
 
-    private static readonly string[] OrderedKeywords =
-    [
-        "bottomless",
-        "closeup penetration",
-        "female full frontal nudity",
-        "female frontal nudity",
-        "female explicit nudity",
-        "female genitalia",
-        "female topless nudity",
-        "female nipple",
-        "female nipples",
-        "female pubic hair",
-        "female nudity",
-        "female exhibitionist",
-        "female star appears nude",
-        "clothed male naked female scene",
-        "clothed female naked female scene",
-        "blindfolded nude woman",
-        "female star appears topless",
-    ];
-
-    internal static void RenameDirectoriesWithGraphicMetadata(string directory, int level = DefaultDirectoryLevel, Action<string>? log = null)
+    internal static void RenameDirectoriesWithGraphicMetadata(ISettings settings, string directory, int level = DefaultDirectoryLevel, bool isDryRun = false, Action<string>? log = null)
     {
         log ??= Logger.WriteLine;
 
@@ -1270,9 +1249,14 @@ internal static partial class Video
                         .Where(advisory => advisory.Key.ContainsIgnoreCase("sex"))
                         .SelectMany(advisory => advisory.Value)
                         .Select(advisory => advisory.Key));
-                string keywords = string.Join(VersionSeparator, OrderedKeywords.Intersect(metadata.MergedKeywords).Take(3));
+                string keywords = string.Join(VersionSeparator, settings.ImdbCoreKeywords.Intersect(metadata.MergedKeywords).Take(3));
                 log(movie);
-                string newMovie = DirectoryHelper.ReplaceDirectoryName(movie, $"{name}{AdditionalMetadataSeparator}{severity}{Delimiter}{keywords}");
+                string newMovie = PathHelper.ReplaceDirectoryName(movie, $"{name}{AdditionalMetadataSeparator}{severity}{Delimiter}{keywords}");
+                if (!isDryRun)
+                {
+                    DirectoryHelper.Move(movie, newMovie);
+                }
+
                 log(newMovie);
             });
     }

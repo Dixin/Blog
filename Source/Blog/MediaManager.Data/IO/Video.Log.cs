@@ -3468,20 +3468,11 @@ internal static partial class Video
             .ToArray()
             .ForEach(movie =>
             {
-                //logMarkup($"{++index:00} {movie.EscapeMarkup()}");
-                //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"H:\Files\Library\Movies Temp 2", @"I:\Files\Library\Movies Mainstream 3.主流电影3"));
-
-                //return;
-
-                string json = Directory.EnumerateFiles(movie, ImdbMetadataSearchPattern).Single();
-                string imdbId = PathHelper.GetFileNameWithoutExtension(json).Split(Delimiter).First();
-                if (!imdbId.IsImdbId())
+                if (!ImdbMetadata.TryLoad(movie, out ImdbGraphicMetadata? imdbGraphicMetadata))
                 {
-                    //logMarkup("-" + movie);
                     return;
                 }
 
-                ImdbGraphicMetadata imdbGraphicMetadata = JsonHelper.DeserializeFromFile<ImdbGraphicMetadata>(json);
                 string[] movieKeywords = imdbGraphicMetadata.MergedKeywords
                     .Intersect(keywords, StringComparer.OrdinalIgnoreCase)
                     .Select(keyword => $"[yellow]{keyword}[/]")
@@ -3491,18 +3482,10 @@ internal static partial class Video
                 Dictionary<string, string[]> advisories = new(
                     imdbGraphicMetadata.Advisories.Where(pair => pair.Key.ContainsIgnoreCase("nud")).SelectMany(pair => pair.Value),
                     StringComparer.OrdinalIgnoreCase);
-                //if (advisories.ContainsKey("Moderate"))
-                {
-                    movieKeywords.ForEach(logMarkup);
-                    advisories.ForEach(pair => pair.Value.Select(advisory => "-" + advisory.EscapeMarkup()).Prepend($"[red]{pair.Key}[/]").ForEach(logMarkup));
-                    logMarkup($"{++index:00} [green]{movie.EscapeMarkup()}[/]");
-                    logMarkup("");
-                    //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"I:\Files\Library\Movies Mainstream 3.主流电影3", @"I:\Files\Library\Movies Mainstream 3.主流电影3.Moderate"));
-                    return;
-                }
-
-                //logMarkup("!!!" + movie.EscapeMarkup());
-                //DirectoryHelper.Move(movie, movie.ReplaceIgnoreCase(@"H:\Files\Library\Movies Mainstream 3.主流电影3", @"H:\Files\Library\Movies Temp 2"));
+                movieKeywords.ForEach(logMarkup);
+                advisories.ForEach(pair => pair.Value.Select(advisory => "-" + advisory.EscapeMarkup()).Prepend($"[red]{pair.Key}[/]").ForEach(logMarkup));
+                logMarkup($"{++index:00} [green]{movie.EscapeMarkup()}[/]");
+                logMarkup("");
             });
     }
 }
